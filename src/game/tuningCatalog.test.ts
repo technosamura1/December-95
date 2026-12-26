@@ -4,7 +4,6 @@ import {
   DEFAULT_M5_TUNE,
   LIVERY_OPTIONS,
   PAINT_PALETTE,
-  TUNE_PRESETS,
   TUNE_TABS,
   normalizeTuneState,
   computePerformanceStats,
@@ -27,37 +26,37 @@ describe('DECEMBER 95 NFSU2 / Most Wanted Tuning Catalog', () => {
     assert.equal(def.engine, 2);
   });
 
-  it('offers 6-8+ rich options for every core visual part and 8 NFS vinyl liveries', () => {
-    assert.ok(LIVERY_OPTIONS.length >= 9, 'Should include None + 8 liveries');
-    assert.ok(PAINT_PALETTE.length >= 16, 'Should include rich NFS paint palette');
-    const bodyTab = TUNE_TABS.find((t) => t.id === 'body')!;
-    assert.ok(bodyTab.items.length >= 8, 'Body tab should include widebody, roof scoop, grille, hood, spoiler, etc.');
-    for (const item of bodyTab.items) {
-      assert.ok(item.values.length >= 6 && item.values.length <= 8, `${item.key} should have 6-8 variants`);
+  it('offers ten distinct styles per exterior part and thirty-six separate paint swatches', () => {
+    assert.equal(new Set(PAINT_PALETTE.map(c=>c.hex)).size,36);
+    for(const tab of TUNE_TABS){
+      if(tab.id==='perf'||tab.id==='stance') continue;
+      for(const item of tab.items){
+        if(['spacers','rimSize'].includes(item.key))continue;
+        assert.equal(item.values.length,10,item.key);
+        assert.equal(new Set(item.values).size,10,item.key);
+        for(let i=0;i<10;i++)assert.equal(normalizeTuneState({[item.key]:i})[item.key],i);
+      }
     }
-    const wheelsTab = TUNE_TABS.find((t) => t.id === 'wheels')!;
-    const rimsItem = wheelsTab.items.find((i) => i.key === 'rims')!;
-    assert.equal(rimsItem.values.length, 8);
   });
 
   it('clamps out-of-range or legacy saved tune objects safely', () => {
     const safe = normalizeTuneState({ paint: 999, rims: -5, neon: 42, livery: 55, widebody: 99, engine: 4 });
     assert.equal(safe.paint, PAINT_PALETTE.length - 1);
     assert.equal(safe.rims, 0);
-    assert.equal(safe.neon, 7);
+    assert.equal(safe.neon, 9);
     assert.equal(safe.livery, LIVERY_OPTIONS.length - 1);
-    assert.equal(safe.widebody, 5);
+    assert.equal(safe.widebody, 9);
     assert.equal(safe.engine, 4);
   });
 
-  it('computes higher HP, acceleration, top speed, and visual star rating for Most Wanted & Underground builds than M5 OEM', () => {
+  it('computes higher HP, acceleration, top speed, and visual star rating for manually upgraded cars than M5 OEM', () => {
     const oem = computePerformanceStats(DEFAULT_M5_TUNE);
-    const mw = computePerformanceStats(normalizeTuneState(TUNE_PRESETS.mostwanted.patch));
-    const nfsu2 = computePerformanceStats(normalizeTuneState(TUNE_PRESETS.nfsu2.patch));
+    const mw = computePerformanceStats(normalizeTuneState({engine:5,turbo:5,exhaust:9,spoiler:9,widebody:9,hood:9,rims:9,livery:9,roofScoop:9,grille:9}));
+    const nfsu2 = computePerformanceStats(normalizeTuneState({engine:5,turbo:4,exhaust:8}));
 
     assert.equal(oem.hp, 315);
-    assert.ok(mw.hp > 700, 'Most Wanted GTR Bi-Turbo Pro should exceed 700 hp');
-    assert.ok(nfsu2.hp > 650, 'Underground 04 build should exceed 650 hp');
+    assert.ok(mw.hp > 700, 'Top engine with full boost should exceed 700 hp');
+    assert.ok(nfsu2.hp > 650, 'Stage 2 should exceed 650 hp');
     assert.ok(mw.accel > oem.accel);
     assert.ok(mw.topSpeed > oem.topSpeed);
     assert.ok(mw.visualStars > oem.visualStars + 3.0);

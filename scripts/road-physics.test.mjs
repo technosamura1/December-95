@@ -114,11 +114,12 @@ test('street engines have distinct launches without extra traction on ice', () =
   assert.ok(Math.abs(launch(5,0.25)-launch(2,0.25)) < 2);
 });
 
-test('preset badges match the installed engine and saved tunes round trip', () => {
+test('model badges match the installed engine and saved tunes round trip', () => {
   const models = ['BMW 525i E34','BMW 525i E34','BMW M5 E34','BMW M5 E34','BMW E34 V8','BMW E34 Bi-Turbo'];
   models.forEach((name,i)=>assert.equal(tuning.modelName(i), name));
-  for (const preset of Object.values(tuning.TUNE_PRESETS)) {
-    const state=tuning.normalizeTuneState(preset.patch);
+  for (let i=0;i<10;i++) {
+    const state=tuning.normalizeTuneState({engine:i%6,paint:26+i,widebody:i,exhaust:i,spoiler:i,rims:i});
+    assert.equal(state.exhaust,i);
     assert.deepEqual(tuning.normalizeTuneState(JSON.parse(JSON.stringify(state))),state);
     const {car}=drive(state);
     assert.equal(car.maxKmh,tuning.computePerformanceStats(state).topSpeedKmh);

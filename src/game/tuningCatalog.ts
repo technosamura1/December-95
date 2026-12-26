@@ -1,45 +1,45 @@
 import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.ts';
 
 export interface TuneState {
-  // Visual Body & Aero (NFS Underground 2 / Most Wanted inspired, 6-8 variants each)
-  frontBumper: number; // 0..6 (7)
-  skirts: number;      // 0..5 (6)
-  rearBumper: number;  // 0..5 (6)
-  hood: number;        // 0..6 (7)
-  spoiler: number;     // 0..7 (8)
-  widebody: number;    // 0..5 (6)
-  roofScoop: number;   // 0..5 (6)
-  grille: number;      // 0..5 (6)
-  exhaust: number;     // 0..6 (7)
+  // Visual variants are append-only so saved cars keep their original parts.
+  frontBumper: number;
+  skirts: number;
+  rearBumper: number;
+  hood: number;
+  spoiler: number;
+  widebody: number;
+  roofScoop: number;
+  grille: number;
+  exhaust: number;
   // Liveries / Vinyls & Roof
-  livery: number;      // 0..8 (9: None + 8 NFS liveries)
-  vinylColor: number;  // 0..7 (8)
-  roofFinish: number;  // 0..5 (6)
+  livery: number;
+  vinylColor: number;
+  roofFinish: number;
   // Wheels
-  rims: number;        // 0..7 (8)
-  rimColor: number;    // 0..7 (8)
-  rimLip: number;      // 0..5 (6)
-  rimSize: number;     // 0..3 (4: 17", 18", 19", 20")
-  caliper: number;     // 0..6 (7)
+  rims: number;
+  rimColor: number;
+  rimLip: number;
+  rimSize: number;
+  caliper: number;
   // Paint
-  paint: number;       // 0..17 (18)
-  paintFinish: number; // 0..5 (6)
-  trimAccent: number;  // 0..5 (6)
+  paint: number;
+  paintFinish: number;
+  trimAccent: number;
   // Lights & Glass
-  neon: number;        // 0..7 (8)
-  tint: number;        // 0..5 (6)
-  headlights: number;  // 0..5 (6)
-  taillights: number;  // 0..5 (6)
+  neon: number;
+  tint: number;
+  headlights: number;
+  taillights: number;
   // Suspension / Stance
-  rideHeight: number;  // 0..5 (6)
-  camber: number;      // 0..5 (6)
-  spacers: number;     // 0..3 (4)
+  rideHeight: number;
+  camber: number;
+  spacers: number;
   // Performance
-  engine: number;      // 0..5 (6)
-  turbo: number;       // 0..5 (6)
-  brakes: number;      // 0..3 (4)
-  tires: number;       // 0..3 (4)
-  nos: number;         // 0..3 (4)
+  engine: number;
+  turbo: number;
+  brakes: number;
+  tires: number;
+  nos: number;
   // Custom 1995 Russian License Plate
   plateNum: string;
   plateReg: string;
@@ -74,14 +74,14 @@ export interface TuneTabSpec {
 
 export interface PerformanceStats {
   hp: number;
-  accel: number;    // 0..100
-  topSpeed: number; // 0..100
-  handling: number; // 0..100
+  accel: number;
+  topSpeed: number;
+  handling: number;
   visualStars: number; // 1.0..10.0
   powerMult: number;
   brakeMult: number;
   gripBonus: number;
-  drift: number; // 0..1, rear slip bias
+  drift: number;
   steering: number;
   snowTraction: number;
   nosPower: number;
@@ -108,6 +108,24 @@ export const PAINT_PALETTE: PaintSwatch[] = [
   { name: 'Кислотный Лайм', hex: 0x5ec926 },
   { name: 'Золото Шампань', hex: 0xc8a45c },
   { name: 'Графитовый Сатин', hex: 0x242a34 },
+  { name: 'Карелия', hex: 0x124f4b },
+  { name: 'Полярная мята', hex: 0x7dc3b4 },
+  { name: 'Байкальский лёд', hex: 0x91c7df },
+  { name: 'Северное сияние', hex: 0x218d87 },
+  { name: 'Белая ночь', hex: 0xefe2c7 },
+  { name: 'Песчаник', hex: 0xbe987f },
+  { name: 'Медная осень', hex: 0xb05337 },
+  { name: 'Брусника', hex: 0x9e2346 },
+  { name: 'Тёмный гранат', hex: 0x440f22 },
+  { name: 'Черничный иней', hex: 0x655287 },
+  { name: 'Пыльная сирень', hex: 0xb7a0c5 },
+  { name: 'Балтика', hex: 0x325578 },
+  { name: 'Стальной туман', hex: 0x6e8294 },
+  { name: 'Хвойный лес', hex: 0x273f21 },
+  { name: 'Оливковый хаки', hex: 0x74764e },
+  { name: 'Кофе с молоком', hex: 0x876051 },
+  { name: 'Горький шоколад', hex: 0x392421 },
+  { name: 'Воронёная сталь', hex: 0x111a25 },
 ];
 
 export const LIVERY_OPTIONS: string[] = [
@@ -120,6 +138,7 @@ export const LIVERY_OPTIONS: string[] = [
   'Дрифт Шеврон',
   'DTM ’95 Рейсинг',
   'Двухцветный',
+  'Северный хребет',
 ];
 
 export const VINYL_COLORS: { name: string; hex: number }[] = [
@@ -131,6 +150,8 @@ export const VINYL_COLORS: { name: string; hex: number }[] = [
   { name: 'Неон Лайм', hex: 0x6ef028 },
   { name: 'Янтарь ’95', hex: 0xf4841c },
   { name: 'Чёрный', hex: 0x0d1018 },
+  { name: 'Мята', hex: 0x52dbb8 },
+  { name: 'Фиалка', hex: 0xac71ed },
 ];
 
 export const ROOF_FINISH_OPTIONS: string[] = [
@@ -140,6 +161,10 @@ export const ROOF_FINISH_OPTIONS: string[] = [
   'Матовый чёрный',
   'Белая ралли',
   'В цвет винила',
+  'Шампань',
+  'Медный сатин',
+  'Ночное небо',
+  'Шахматы',
 ];
 
 export const RIM_COLORS: { name: string; hex: number }[] = [
@@ -151,6 +176,8 @@ export const RIM_COLORS: { name: string; hex: number }[] = [
   { name: 'Чёрный', hex: 0x161920 },
   { name: 'Белый Ралли', hex: 0xedf2fa },
   { name: 'Алый Спорт', hex: 0xb41d24 },
+  { name: 'Морская волна', hex: 0x1b9b99 },
+  { name: 'Медь', hex: 0xc16b48 },
 ];
 
 export const RIM_LIP_COLORS: { name: string; hex: number | null }[] = [
@@ -160,6 +187,10 @@ export const RIM_LIP_COLORS: { name: string; hex: number | null }[] = [
   { name: 'Золотой обод', hex: 0xe2b84a },
   { name: 'Чёрный глянец', hex: 0x12161e },
   { name: 'Красный кант', hex: 0xd42228 },
+  { name: 'Медь', hex: 0xce774a },
+  { name: 'Синий кобальт', hex: 0x195fdf },
+  { name: 'Белый иней', hex: 0xe3f1f8 },
+  { name: 'Титан', hex: 0x586476 },
 ];
 
 export const CALIPER_COLORS: { name: string; hex: number }[] = [
@@ -170,6 +201,9 @@ export const CALIPER_COLORS: { name: string; hex: number }[] = [
   { name: 'Неон Жёлтый', hex: 0xdecf1e },
   { name: 'Кислотный Лайм', hex: 0x44e028 },
   { name: 'Белый Спорт', hex: 0xe6eef8 },
+  { name: 'Апельсин', hex: 0xf47d1f },
+  { name: 'Фиолетовый', hex: 0x973bc4 },
+  { name: 'Бирюза', hex: 0x12b698 },
 ];
 
 export const NEON_OPTIONS: NeonOption[] = [
@@ -181,6 +215,8 @@ export const NEON_OPTIONS: NeonOption[] = [
   { name: 'Ультрафиолет', hex: 0xa828ff, rgb: [0.68, 0.14, 1.0] },
   { name: 'Лёд Белый', hex: 0xbce6ff, rgb: [0.74, 0.90, 1.0] },
   { name: 'Пульс RGB', hex: 0xff38b8, rgb: [1.0, 0.2, 0.72], pulse: true },
+  { name: 'Роза', hex: 0xff438a, rgb: [1, 0.26, 0.54] },
+  { name: 'Аквамарин', hex: 0x19fff2, rgb: [0.1, 1, 0.95] },
 ];
 
 export const DEFAULT_M5_TUNE: TuneState = {
@@ -221,175 +257,6 @@ export const DEFAULT_M5_TUNE: TuneState = {
   kit: 1,
 };
 
-export const TUNE_PRESETS: Record<string, { label: string; patch: Partial<TuneState> }> = {
-  touring: {
-    label: '525i · Заводская',
-    patch: { ...DEFAULT_M5_TUNE, engine: 0, frontBumper: 1, skirts: 1, rearBumper: 1,
-      trimAccent: 1, rideHeight: 1, spacers: 0, brakes: 0, rims: 7, rimSize: 0, tint: 0 },
-  },
-  winter: {
-    label: 'Северная трасса',
-    patch: { ...DEFAULT_M5_TUNE, engine: 1, tires: 1, rideHeight: 5, brakes: 2,
-      rims: 5, rimSize: 0, paint: 1, trimAccent: 2, spacers: 0, tint: 0 },
-  },
-  m5oem: {
-    label: 'M5 · Заводская',
-    patch: { ...DEFAULT_M5_TUNE },
-  },
-  mostwanted: {
-    label: 'Most Wanted GTR',
-    patch: {
-      frontBumper: 6,
-      skirts: 5,
-      rearBumper: 5,
-      hood: 2,
-      spoiler: 6,
-      widebody: 5,
-      roofScoop: 5,
-      grille: 2,
-      exhaust: 3,
-      livery: 2,
-      vinylColor: 1,
-      roofFinish: 0,
-      rims: 5,
-      rimColor: 0,
-      rimLip: 0,
-      rimSize: 2,
-      caliper: 1,
-      paint: 1,
-      paintFinish: 0,
-      trimAccent: 1,
-      neon: 2,
-      tint: 2,
-      headlights: 2,
-      taillights: 5,
-      rideHeight: 3,
-      camber: 2,
-      spacers: 3,
-      engine: 5,
-      turbo: 5,
-      brakes: 3,
-      tires: 2,
-      nos: 3,
-      kit: 1,
-    },
-  },
-  nfsu2: {
-    label: 'Underground ’04',
-    patch: {
-      frontBumper: 5,
-      skirts: 4,
-      rearBumper: 4,
-      hood: 1,
-      spoiler: 5,
-      widebody: 4,
-      roofScoop: 3,
-      grille: 1,
-      exhaust: 2,
-      livery: 4,
-      vinylColor: 2,
-      roofFinish: 2,
-      rims: 1,
-      rimColor: 2,
-      rimLip: 2,
-      rimSize: 2,
-      caliper: 1,
-      paint: 2,
-      paintFinish: 1,
-      trimAccent: 3,
-      neon: 2,
-      tint: 3,
-      headlights: 1,
-      taillights: 1,
-      rideHeight: 4,
-      camber: 3,
-      spacers: 2,
-      engine: 5,
-      turbo: 4,
-      brakes: 2,
-      tires: 1,
-      nos: 2,
-      kit: 1,
-    },
-  },
-  drift: {
-    label: 'Ночной дрифт',
-    patch: {
-      frontBumper: 4,
-      skirts: 3,
-      rearBumper: 3,
-      hood: 3,
-      spoiler: 2,
-      widebody: 2,
-      roofScoop: 1,
-      grille: 5,
-      exhaust: 5,
-      livery: 6,
-      vinylColor: 0,
-      roofFinish: 1,
-      rims: 2,
-      rimColor: 3,
-      rimLip: 4,
-      rimSize: 1,
-      caliper: 4,
-      paint: 4,
-      paintFinish: 3,
-      trimAccent: 2,
-      neon: 3,
-      tint: 2,
-      headlights: 3,
-      taillights: 1,
-      rideHeight: 3,
-      camber: 4,
-      spacers: 3,
-      engine: 4,
-      turbo: 3,
-      brakes: 2,
-      tires: 3,
-      nos: 1,
-      kit: 1,
-    },
-  },
-  dtm95: {
-    label: 'Кольцо ’95',
-    patch: {
-      frontBumper: 2,
-      skirts: 2,
-      rearBumper: 2,
-      hood: 5,
-      spoiler: 3,
-      widebody: 3,
-      roofScoop: 2,
-      grille: 2,
-      exhaust: 4,
-      livery: 1,
-      vinylColor: 0,
-      roofFinish: 0,
-      rims: 1,
-      rimColor: 2,
-      rimLip: 0,
-      rimSize: 1,
-      caliper: 1,
-      paint: 5,
-      paintFinish: 2,
-      trimAccent: 2,
-      neon: 0,
-      tint: 0,
-      headlights: 3,
-      taillights: 2,
-      rideHeight: 2,
-      camber: 1,
-      spacers: 2,
-      engine: 3,
-      turbo: 1,
-      brakes: 3,
-      tires: 2,
-      nos: 0,
-      kit: 1,
-    },
-  },
-};
-
 export const TUNE_TABS: TuneTabSpec[] = [
   {
     id: 'body',
@@ -398,55 +265,55 @@ export const TUNE_TABS: TuneTabSpec[] = [
       {
         key: 'frontBumper',
         label: 'Передний бампер',
-        values: ['M5 OEM', 'Сток 525i', 'M-Tech Sport', 'Alpina B10', 'Hamann Aero', 'Underground FMIC', 'Most Wanted GTR'],
+        values: ['M5 OEM', 'Сток 525i', 'M-Tech Sport', 'Alpina B10', 'Hamann Aero', 'Underground FMIC', 'Most Wanted GTR', 'Ралли · 4 фары', 'Клубный сплиттер', 'Север · защита'],
         camPreset: 'front',
       },
       {
         key: 'hood',
         label: 'Капот',
-        values: ['M5 Рестайл', 'Карбон OEM', 'Жабры M3 GTR', 'Powerdome M5', 'NACA Впуск', 'Карбон Центр', 'Cowl Induction'],
+        values: ['M5 Рестайл', 'Карбон OEM', 'Жабры M3 GTR', 'Powerdome M5', 'NACA Впуск', 'Карбон Центр', 'Cowl Induction', 'Парные жалюзи', 'Центральный заборник', 'Гребни Sport'],
         camPreset: 'hood',
       },
       {
         key: 'spoiler',
         label: 'Спойлер',
-        values: ['Без спойлера', 'M5 Лип', 'Утиный хвост', 'M3 E30 Evo', 'Alpina Аэро', 'GT Карбон', 'Most Wanted GTR', 'DTM Двойной'],
+        values: ['Без спойлера', 'M5 Лип', 'Утиный хвост', 'M3 E30 Evo', 'Alpina Аэро', 'GT Карбон', 'Most Wanted GTR', 'DTM Двойной', 'Низкий мост', 'Трек · одна опора'],
         camPreset: 'rear',
       },
       {
         key: 'skirts',
         label: 'Пороги',
-        values: ['M5 Серебро', 'Заводские', 'M-Tech', 'Hamann Blade', 'DTM Карбон', 'GTR Wide'],
+        values: ['M5 Серебро', 'Заводские', 'M-Tech', 'Hamann Blade', 'DTM Карбон', 'GTR Wide', 'Хром Классик', 'Жабры', 'Клин', 'Ралли · защита'],
         camPreset: 'side',
       },
       {
         key: 'rearBumper',
         label: 'Задний бампер',
-        values: ['M5 Диффузор', 'Заводской', 'M-Tech Sport', 'Quad Valance', 'Street 4-Fin', 'GT Race'],
+        values: ['M5 Диффузор', 'Заводской', 'M-Tech Sport', 'Quad Valance', 'Street 4-Fin', 'GT Race', 'Хром Классик', 'Два канала', 'Ралли · защита', 'Вертикальные рёбра'],
         camPreset: 'rear',
       },
       {
         key: 'widebody',
         label: 'Расширители',
-        values: ['Заводские', 'M5 Арки', 'Street Болты', 'Rocket Wide', 'Carbon Wide', 'GTR Box Flares'],
+        values: ['Заводские', 'M5 Арки', 'Street Болты', 'Rocket Wide', 'Carbon Wide', 'GTR Box Flares', 'Узкий хром', 'Ралли · брызговики', 'Гранёные арки', 'Клёпаный карбон'],
         camPreset: 'side',
       },
       {
         key: 'roofScoop',
         label: 'На крыше',
-        values: ['Чистая крыша', 'Козырёк стекла', 'Ралли Скуп', 'Двойной NFSU2', 'Карбон + Козырёк', 'GTR Воздуховод'],
+        values: ['Чистая крыша', 'Козырёк стекла', 'Ралли Скуп', 'Двойной NFSU2', 'Карбон + Козырёк', 'GTR Воздуховод', 'Поперечины', 'Багажник Север', 'Плавники', 'Лыжи'],
         camPreset: 'hood',
       },
       {
         key: 'grille',
         label: 'Решётка',
-        values: ['Хром OEM', 'Shadowline', 'M-Полосы', 'Карбон', 'Золото ’95', 'Bad-Boy Реснички'],
+        values: ['Хром OEM', 'Shadowline', 'M-Полосы', 'Карбон', 'Золото ’95', 'Bad-Boy Реснички', 'Кузовная рамка', 'Горизонтальная', 'Классика хром', 'Красный кант'],
         camPreset: 'front',
       },
       {
         key: 'exhaust',
         label: 'Выхлоп',
-        values: ['M5 Двойной', 'Титан Синий', 'Квадро 4×', 'Квадро Титан', 'DTM Загнутый', 'Шотган Дрифт', 'Центр GT'],
+        values: ['M5 Двойной', 'Титан Синий', 'Квадро 4×', 'Квадро Титан', 'DTM Загнутый', 'Шотган Дрифт', 'Центр GT', 'Одинарный спорт', 'Разнесённый хром', 'Трио Титан'],
         camPreset: 'rear',
       },
     ],
@@ -464,8 +331,8 @@ export const TUNE_TABS: TuneTabSpec[] = [
     id: 'paint',
     label: 'Покраска',
     items: [
-      { key: 'paintFinish', label: 'Покрытие лака', values: ['Металлик', 'Перламутр', 'Глянец', 'Матовый', 'Сатин Хром', 'Хамелеон'], camPreset: 'front' },
-      { key: 'trimAccent', label: 'Нижний акцент', values: ['Серебро M5', 'В цвет кузова', 'Shadowline', 'Карбон', 'Золото ’95', 'В цвет винила'], camPreset: 'side' },
+      { key: 'paintFinish', label: 'Покрытие лака', values: ['Металлик', 'Перламутр', 'Глянец', 'Матовый', 'Сатин Хром', 'Хамелеон', 'Ледяная пыль', 'Бронзовый отблеск', 'Сатин', 'Кованый карбон'], camPreset: 'front' },
+      { key: 'trimAccent', label: 'Нижний акцент', values: ['Серебро M5', 'В цвет кузова', 'Shadowline', 'Карбон', 'Золото ’95', 'В цвет винила', 'Медь', 'Белый', 'Синий кобальт', 'Алюминий'], camPreset: 'side' },
     ],
   },
   {
@@ -475,7 +342,7 @@ export const TUNE_TABS: TuneTabSpec[] = [
       {
         key: 'rims',
         label: 'Модель дисков',
-        values: ['M-Parallel 37', 'BBS RS Mesh', 'Volk TE37', 'AC Schnitzer II', 'Work Meister S1', 'OZ Superturismo', 'Alpina 20', 'E34 90s Турбина'],
+        values: ['M-Parallel 37', 'BBS RS Mesh', 'Volk TE37', 'AC Schnitzer II', 'Work Meister S1', 'OZ Superturismo', 'Alpina 20', 'E34 90s Турбина', 'Четыре луча', 'Семь пар'],
         camPreset: 'wheel',
       },
       { key: 'rimColor', label: 'Цвет спиц', values: RIM_COLORS.map((c) => c.name), camPreset: 'wheel' },
@@ -490,9 +357,9 @@ export const TUNE_TABS: TuneTabSpec[] = [
     label: 'Свет',
     items: [
       { key: 'neon', label: 'Неон днища', values: NEON_OPTIONS.map((n) => n.name), camPreset: 'under' },
-      { key: 'headlights', label: 'Оптика фар', values: ['OEM Галоген', 'Ангельские глазки', 'Ксенон 6000K', 'Жёлтый Rally', 'Hella Black', 'Алый Демон'], camPreset: 'front' },
-      { key: 'taillights', label: 'Задние фонари', values: ['OEM Красные', 'Hella Black', 'Белый поворот', 'Полностью алые', 'Хрусталь', 'Тёмный LED'], camPreset: 'rear' },
-      { key: 'tint', label: 'Тонировка стёкол', values: ['Прозрачная', 'Лёгкая 35%', 'Тёмная 70%', 'Бункер 95%', 'Синее зеркало', 'Бронза ’95'], camPreset: 'side' },
+      { key: 'headlights', label: 'Оптика фар', values: ['OEM Галоген', 'Ангельские глазки', 'Ксенон 6000K', 'Жёлтый Rally', 'Hella Black', 'Алый Демон', 'Янтарь', 'Ледяные кольца', 'Лимонные кольца', 'Молочное стекло'], camPreset: 'front' },
+      { key: 'taillights', label: 'Задние фонари', values: ['OEM Красные', 'Hella Black', 'Белый поворот', 'Полностью алые', 'Хрусталь', 'Тёмный LED', 'Янтарный верх', 'Вишня LED', 'Рубин · полосы', 'Светлая сетка'], camPreset: 'rear' },
+      { key: 'tint', label: 'Тонировка стёкол', values: ['Прозрачная', 'Лёгкая 35%', 'Тёмная 70%', 'Бункер 95%', 'Синее зеркало', 'Бронза ’95', 'Бутылочное', 'Аметист', 'Серебряное', 'Бирюза'], camPreset: 'side' },
     ],
   },
   {
@@ -526,38 +393,13 @@ export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
     return Math.max(0, Math.min(max, Math.floor(n)));
   };
 
-  merged.frontBumper = clampIdx(raw.frontBumper, 6, merged.frontBumper);
-  merged.skirts = clampIdx(raw.skirts, 5, merged.skirts);
-  merged.rearBumper = clampIdx(raw.rearBumper, 5, merged.rearBumper);
-  merged.hood = clampIdx(raw.hood, 6, merged.hood);
-  merged.spoiler = clampIdx(raw.spoiler, 7, merged.spoiler);
-  merged.widebody = clampIdx(raw.widebody, 5, merged.widebody);
-  merged.roofScoop = clampIdx(raw.roofScoop, 5, merged.roofScoop);
-  merged.grille = clampIdx(raw.grille, 5, merged.grille);
-  merged.exhaust = clampIdx(raw.exhaust, 6, merged.exhaust);
-  merged.livery = clampIdx(raw.livery, LIVERY_OPTIONS.length - 1, merged.livery);
-  merged.vinylColor = clampIdx(raw.vinylColor, VINYL_COLORS.length - 1, merged.vinylColor);
-  merged.roofFinish = clampIdx(raw.roofFinish, ROOF_FINISH_OPTIONS.length - 1, merged.roofFinish);
-  merged.rims = clampIdx(raw.rims, 7, merged.rims);
-  merged.rimColor = clampIdx(raw.rimColor, RIM_COLORS.length - 1, merged.rimColor);
-  merged.rimLip = clampIdx(raw.rimLip, RIM_LIP_COLORS.length - 1, merged.rimLip);
-  merged.rimSize = clampIdx(raw.rimSize, 3, merged.rimSize);
-  merged.caliper = clampIdx(raw.caliper, CALIPER_COLORS.length - 1, merged.caliper);
+  for (const tab of TUNE_TABS) {
+    for (const { key, values } of tab.items) {
+      if (key === 'plateNum' || key === 'plateReg') continue;
+      merged[key] = clampIdx(raw[key], values.length - 1, merged[key]);
+    }
+  }
   merged.paint = clampIdx(raw.paint, PAINT_PALETTE.length - 1, merged.paint);
-  merged.paintFinish = clampIdx(raw.paintFinish, 5, merged.paintFinish);
-  merged.trimAccent = clampIdx(raw.trimAccent, 5, merged.trimAccent);
-  merged.neon = clampIdx(raw.neon, NEON_OPTIONS.length - 1, merged.neon);
-  merged.tint = clampIdx(raw.tint, 5, merged.tint);
-  merged.headlights = clampIdx(raw.headlights, 5, merged.headlights);
-  merged.taillights = clampIdx(raw.taillights, 5, merged.taillights);
-  merged.rideHeight = clampIdx(raw.rideHeight, 5, merged.rideHeight);
-  merged.camber = clampIdx(raw.camber, 5, merged.camber);
-  merged.spacers = clampIdx(raw.spacers, 3, merged.spacers);
-  merged.engine = clampIdx(raw.engine, 5, merged.engine);
-  merged.turbo = clampIdx(raw.turbo, 5, merged.turbo);
-  merged.brakes = clampIdx(raw.brakes, 3, merged.brakes);
-  merged.tires = clampIdx(raw.tires, 3, merged.tires);
-  merged.nos = clampIdx(raw.nos, 3, merged.nos);
   const formattedPlate = formatRussianPlate(raw.plateNum ?? merged.plateNum, raw.plateReg ?? merged.plateReg);
   merged.plateNum = formattedPlate.number;
   merged.plateReg = formattedPlate.region;
@@ -569,7 +411,7 @@ export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
 export function computePerformanceStats(tune: TuneState): PerformanceStats {
   const baseHp = [192, 240, 315, 380, 450, 560][tune.engine] ?? 315;
   const turboHp = [0, 20, 45, 75, 115, 165][tune.turbo] ?? 0;
-  const exhaustHp = [0, 8, 12, 16, 14, 18, 22][tune.exhaust] ?? 0;
+  const exhaustHp = [0, 8, 12, 16, 14, 18, 22, 9, 15, 20][tune.exhaust] ?? 0;
   const hp = baseHp + turboHp + exhaustHp;
 
   // Grip is for packed roads. Studs and rally suspension gain on snow,
@@ -668,7 +510,6 @@ export interface D95TuneAPI {
   CALIPER_COLORS: typeof CALIPER_COLORS;
   NEON_OPTIONS: typeof NEON_OPTIONS;
   DEFAULT_M5_TUNE: typeof DEFAULT_M5_TUNE;
-  TUNE_PRESETS: typeof TUNE_PRESETS;
   TUNE_TABS: typeof TUNE_TABS;
   normalizeTuneState: typeof normalizeTuneState;
   computePerformanceStats: typeof computePerformanceStats;
@@ -690,7 +531,6 @@ export function installTuningCatalog(): D95TuneAPI {
     CALIPER_COLORS,
     NEON_OPTIONS,
     DEFAULT_M5_TUNE,
-    TUNE_PRESETS,
     TUNE_TABS,
     normalizeTuneState,
     computePerformanceStats,

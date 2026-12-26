@@ -93,6 +93,9 @@ export interface ExhaustTipAnchor {
 /** Exact car-space exit positions for exhaust steam, orange backfire pops, and blue NOS jets! */
 export function getExhaustTipPositions(exhaustIdx: number): ExhaustTipAnchor[] {
   switch (exhaustIdx) {
+    case 7: return [{x:-.50,y:.232,z:2.594}];
+    case 8: return [-.535,.535].map(x=>({x,y:.231,z:2.585}));
+    case 9: return [-.104,0,.104].map(x=>({x,y:.226,z:2.608}));
     case 1: // Burnt Blue Titanium Twin
       return [
         { x: -0.55, y: 0.242, z: 2.54 },
@@ -164,7 +167,7 @@ export interface E34LiveEffectsInput {
   inGarage: boolean;
   engineStage: number;  // 0..4
   turboStage: number;   // 0..3
-  exhaustStage: number; // 0..6
+  exhaustStage: number; // 0..9
   nosActive: boolean;
 }
 

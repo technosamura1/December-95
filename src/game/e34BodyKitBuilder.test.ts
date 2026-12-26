@@ -33,31 +33,31 @@ function assertValidPartBuffers(parts: PartBuffer[], label: string) {
 }
 
 describe('BMW E34 Contour-Fitted Body Kit & Forged Wheel Builder', () => {
-  it('generates valid geometry for all 6-8 options of every body kit category', () => {
-    for (let i = 0; i < 7; i++) {
+  it('generates valid geometry for all 10 options of every body kit category', () => {
+    for (let i = 0; i < 10; i++) {
       if (i === 1) continue; // stock
       assertValidPartBuffers(buildFrontBumper(i), `frontBumper[${i}]`);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 10; i++) {
       if (i === 1) continue;
       assertValidPartBuffers(buildSideSkirts(i), `skirts[${i}]`);
       assertValidPartBuffers(buildRearBumper(i), `rearBumper[${i}]`);
     }
-    for (let i = 1; i < 8; i++) {
+    for (let i = 1; i < 10; i++) {
       assertValidPartBuffers(buildSpoiler(i), `spoiler[${i}]`);
     }
-    for (let i = 1; i < 6; i++) {
+    for (let i = 1; i < 10; i++) {
       assertValidPartBuffers(buildWidebody(i), `widebody[${i}]`);
       assertValidPartBuffers(buildRoofScoop(i), `roofScoop[${i}]`);
       assertValidPartBuffers(buildGrilleAddon(i), `grille[${i}]`);
     }
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 10; i++) {
       assertValidPartBuffers(buildExhaust(i), `exhaust[${i}]`);
     }
   });
 
   it('seats all sculpted hood add-ons flush on the E34 GLB hood curve without protruding bricks', () => {
-    for (let i = 2; i < 7; i++) {
+    for (let i = 2; i < 10; i++) {
       const parts = buildHoodAddon(i);
       assertValidPartBuffers(parts, `hood[${i}]`);
       for (const p of parts) {
@@ -104,7 +104,8 @@ describe('BMW E34 Contour-Fitted Body Kit & Forged Wheel Builder', () => {
 
       assertValidPartBuffers(buildBrakeAssembly(side, true), `brakeF[${side}]`);
       assertValidPartBuffers(buildBrakeAssembly(side, false), `brakeR[${side}]`);
-      for (let s = 0; s < 7; s++) {
+      for (let s = 0; s < 10; s++) {
+        if (s===7) continue; // turbine comes from the GLB
         assertValidPartBuffers(buildRimStyle(s, side), `rim[${s}][${side}]`);
       }
     }
@@ -135,7 +136,7 @@ describe('BMW E34 Contour-Fitted Body Kit & Forged Wheel Builder', () => {
 });
 
 it('both rocker flanges reach under the doors across the full sill', () => {
-  for (const style of [0,2,3,4,5]) {
+  for (const style of [0,2,3,4,5,6,7,8,9]) {
     const positions = buildSideSkirts(style).find(p=>p.mat==='body')!.positions;
     for (const side of [-1,1]) for (const station of [-0.98,-0.43,0.15,0.78,0.905]) {
       const xs:number[]=[];
@@ -158,5 +159,20 @@ it('loft end caps and side faces have consistent winding', () => {
       edges.set(key,(edges.get(key)??0)+(va>vb?1:va<vb?-1:0));
     }
     assert.ok([...edges.values()].every(v=>v===0));
+  }
+});
+
+it('every new accessory has a unique mesh and material combination',()=>{
+  for(const build of [buildFrontBumper,buildSideSkirts,buildRearBumper,buildHoodAddon,
+                     buildWidebody,buildGrilleAddon,buildRoofScoop,buildSpoiler,buildExhaust]){
+    const seen=new Set<string>();
+    for(let i=0;i<10;i++){
+      const parts=build(i);
+      if(!parts.length)continue; // stock shell or shader-only hood
+      const signature=JSON.stringify(parts.map(p=>[p.mat,Array.from(p.positions)]));
+      assert.ok(!seen.has(signature),build.name+' '+i);
+      seen.add(signature);
+      for(const p of parts)for(const idx of p.indices)assert.ok(idx*3<p.positions.length);
+    }
   }
 });
