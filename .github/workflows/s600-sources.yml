@@ -1,7 +1,7 @@
 name: Check W140 stock candidates
 on:
   push:
-    branches: [w140-assets]
+    branches: [stock-research]
 permissions: {}
 jobs:
   sources:

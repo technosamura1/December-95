@@ -1,6 +1,7 @@
 import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.ts';
 
 export interface TuneState {
+  vehicle?: number;
   // Visual variants are append-only so saved cars keep their original parts.
   frontBumper: number;
   skirts: number;
@@ -220,6 +221,7 @@ export const NEON_OPTIONS: NeonOption[] = [
 ];
 
 export const DEFAULT_M5_TUNE: TuneState = {
+  vehicle: 0,
   frontBumper: 0, // M5 OEM
   skirts: 0,      // M5 Silver lower aero skirts
   rearBumper: 0,  // M5 Diffuser
@@ -383,8 +385,25 @@ export const TUNE_TABS: TuneTabSpec[] = [
   },
 ];
 
+export const DEFAULT_W140_TUNE: TuneState = {
+  ...DEFAULT_M5_TUNE, vehicle:1, engine:0, rideHeight:1, tint:2, spacers:0,
+  plateNum:'С 600 СС', plateReg:'78',
+};
+const engines=[394,425,455,510,555,610];
+const s600Names:Record<string,string[]> = {
+  engine:['M120 6.0','M120 Sport','V12 6.5','V12 7.0','V12 7.3','V12 7.3 RS'].map((name,i)=>name+' · '+engines[i]+' л.с.'),
+  frontBumper:['S 600 Classic','AMG Aero','Brabus Sport','Lorinser 4×','Carbon','Amber','Хром ’95','DTM','Rally Gold','Wide RS'],
+  rearBumper:['S 600 Classic','AMG Aero','Brabus 4','Lorinser 6','Carbon','Gold','Хром ’95','DTM','Sport 3','Wide RS'],
+  grille:['Классика W140','Графит','AMG · 3 планки','Carbon Sport','Золото ’95','В цвет кузова','Diplomat','Купе SEC','Тёмный хром','Вертикальная'],
+  rims:['AMG Monoblock II','BBS RS','TE37','Пять лучей','Meister S1','Superturismo','Турбина 20','Классика · 8 окон','Четыре луча','Семь пар'],
+};
+export const W140_TABS=TUNE_TABS.map(tab=>({...tab,items:tab.items.map(item=>({...item,
+  values:s600Names[item.key]??item.values.map(v=>v.replace('BMW M-Полосы','Триколор').replace(/M5|М5/g,'W140')
+    .replace('M-Tech','AMG').replace('M3 E30','DTM').replace('M3','GT').replace('Alpina','Aero').replace('Hamann','Sport'))
+}))}));
+
 export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
-  const merged: TuneState = { ...DEFAULT_M5_TUNE };
+  const merged: TuneState = { ...(raw?.vehicle===1?DEFAULT_W140_TUNE:DEFAULT_M5_TUNE) };
   if (!raw || typeof raw !== 'object') return merged;
 
   const clampIdx = (val: unknown, max: number, fallback: number): number => {
@@ -409,15 +428,16 @@ export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
 }
 
 export function computePerformanceStats(tune: TuneState): PerformanceStats {
-  const baseHp = [192, 240, 315, 380, 450, 560][tune.engine] ?? 315;
+  const merc=tune.vehicle===1;
+  const baseHp = merc ? (engines[tune.engine] ?? 394) : [192, 240, 315, 380, 450, 560][tune.engine] ?? 315;
   const turboHp = [0, 20, 45, 75, 115, 165][tune.turbo] ?? 0;
   const exhaustHp = [0, 8, 12, 16, 14, 18, 22, 9, 15, 20][tune.exhaust] ?? 0;
   const hp = baseHp + turboHp + exhaustHp;
 
   // Grip is for packed roads. Studs and rally suspension gain on snow,
   // semi-slicks lose traction there. Large camber trades stability for rotation.
-  const powerMult = Math.pow(hp / 235, 0.82);
-  const brakeMult = 1 + 0.14 * tune.brakes;
+  const powerMult = Math.pow(hp / 235, 0.82) * (merc ? 1.24 : 1);
+  const brakeMult = (merc ? .89 : 1) + 0.14 * tune.brakes;
   const camberLoss = [0, 0, 0.04, 0.28, 0.50, 0.70][tune.camber];
   const drift = Math.min(1, camberLoss + (tune.tires === 3 ? 0.48 : 0));
   const suspension = [0.035, 0, 0.065, 0.045, -0.025, -0.01][tune.rideHeight];
@@ -426,14 +446,14 @@ export function computePerformanceStats(tune: TuneState): PerformanceStats {
     [0, 0.035, 0.02, -0.005, -0.035, -0.065][tune.camber] +
     (tune.spoiler >= 5 ? 0.055 : tune.spoiler >= 1 ? 0.025 : 0) +
     (tune.widebody >= 2 ? 0.03 : 0) + tune.spacers * 0.008;
-  const steering = 1 + (suspension - 0.035) + (tune.camber === 1 ? 0.04 : 0) + (tune.spacers - 1) * 0.008;
+  const steering = (merc ? .906 : 1) + (suspension - 0.035) + (tune.camber === 1 ? 0.04 : 0) + (tune.spacers - 1) * 0.008;
   const snowTraction = [0.04, 0.24, -0.28, -0.045][tune.tires] + (tune.rideHeight === 5 ? 0.12 : 0);
   const nosPower = [0, 0.22, 0.34, 0.46][tune.nos];
   const nosSpeedKmh = 12 * tune.nos;
-  const topSpeedKmh = Math.round(218 + (hp - 192) * 0.22);
-  const accel = Math.min(100, Math.round(35 + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
+  const topSpeedKmh = Math.round(merc ? 250 + (hp - 394) * .175 : 218 + (hp - 192) * 0.22);
+  const accel = Math.min(100, Math.round((merc?28:35) + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
   const topSpeed = Math.min(100, Math.round(38 + ((topSpeedKmh - 218) / 125) * 62));
-  const handling = Math.min(100, Math.round(50 + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
+  const handling = Math.min(100, Math.round((merc?43:50) + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
 
   // NFSU2 / Most Wanted Visual Reputation Rating (1.0 - 10.0 stars)
   let stars = 2.0;
@@ -494,7 +514,8 @@ export function getRimScale(rimSize: number): number {
 }
 
 // Swapped engines keep the E34 chassis designation. These are in-game builds.
-export function modelName(engine: number): string {
+export function modelName(engine: number, vehicle=0): string {
+  if(vehicle===1)return 'Mercedes S 600 W140';
   return ['BMW 525i E34', 'BMW 525i E34', 'BMW M5 E34', 'BMW M5 E34',
     'BMW E34 V8', 'BMW E34 Bi-Turbo'][engine] ?? 'BMW E34';
 }
@@ -510,6 +531,7 @@ export interface D95TuneAPI {
   CALIPER_COLORS: typeof CALIPER_COLORS;
   NEON_OPTIONS: typeof NEON_OPTIONS;
   DEFAULT_M5_TUNE: typeof DEFAULT_M5_TUNE;
+  W140_TABS: typeof W140_TABS;
   TUNE_TABS: typeof TUNE_TABS;
   normalizeTuneState: typeof normalizeTuneState;
   computePerformanceStats: typeof computePerformanceStats;
@@ -531,7 +553,7 @@ export function installTuningCatalog(): D95TuneAPI {
     CALIPER_COLORS,
     NEON_OPTIONS,
     DEFAULT_M5_TUNE,
-    TUNE_TABS,
+    W140_TABS, TUNE_TABS,
     normalizeTuneState,
     computePerformanceStats,
     getRideHeightOffset,
