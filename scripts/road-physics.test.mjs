@@ -164,3 +164,51 @@ test('split collision renders both bodies and fragments, then releases them afte
   assert.equal(ctx.burst,null);
   assert.equal(car.tail,null);
 });
+
+test('W140 has its own V12 range, four ratios and heavier dynamics', () => {
+  const spec=tuning.normalizeTuneState({vehicle:1});
+  assert.equal(spec.plateNum,'С 600 СС');
+  assert.equal(tuning.computePerformanceStats(spec).hp,394);
+  const distances=[];
+  for(const parts of [tuning.DEFAULT_M5_TUNE,spec]){
+    const {car,step}=drive(parts);
+    car.vz=-100/3.6;
+    for(let f=0;car.vz<-.35&&f<1500;f++)step(1,{brake:1});
+    assert.ok(car.speed<.36);
+    distances.push(-car.z);
+  }
+  console.log('BMW / S600 100-0 m',distances);
+  assert.ok(distances[1]>distances[0]);
+  for(let engine=0;engine<6;engine++){
+    const {car,step}=drive({...spec,engine});
+    const limit=tuning.computePerformanceStats(car.tune).topSpeedKmh;
+    if(!engine)assert.equal(limit,250);
+    car.vz=-(limit-3)/3.6;
+    step(550,{gas:1});
+    assert.equal(car.gear,4);
+    assert.ok(Math.abs(car.speed*3.6-limit)<.1);
+  }
+});
+
+test('W140 body, stock Monoblocks and ten variants per body slot have valid indexed geometry',async()=>{
+  const {bodyGeometry,installW140}=await import('../src/game/w140.ts');
+  const {installE34BodyKitBuilder}=await import('../src/game/e34BodyKitBuilder.ts');
+  const primitives=bodyGeometry();
+  assert.ok(['hood','trunk','glass','interior','headlight','taillightOuter'].every(role=>primitives.some(m=>m.nodeName===role)));
+  globalThis.window={};
+  try{
+    installW140(installE34BodyKitBuilder());
+    const kit=window.__D95_W140__.kit;
+    for(let i=0;i<10;i++){
+      for(const part of ['FrontBumper','SideSkirts','RearBumper','GrilleAddon','HoodAddon','Spoiler','Exhaust','RoofScoop','Widebody'])
+        primitives.push(...kit['build'+part](i));
+      for(const sign of [-1,1])primitives.push(...kit.buildRimStyle(i,sign));
+    }
+    for(const mesh of primitives){
+      assert.ok(mesh.positions.every(Number.isFinite));
+      assert.ok(mesh.indices.every(i=>i<mesh.positions.length/3));
+      if(mesh.normals)assert.ok(mesh.normals.every(Number.isFinite));
+    }
+    assert.ok(kit.buildRimStyle(0,1)[0].indices.length/3>5000);
+  }finally{delete globalThis.window}
+});

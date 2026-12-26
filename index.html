@@ -2687,18 +2687,26 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-</script></head>
+</script><style>
+#shop #vehiclePicker{display:flex;align-items:center;gap:4px;pointer-events:auto;width:max-content;position:relative;z-index:10}
+#shop #vehiclePicker button{font:700 14px/1 var(--px-font)!important;padding:0 12px!important;margin:0!important;height:36px!important;min-height:0!important;width:auto!important;border:1px solid #566582!important;box-shadow:inset 0 2px #ffffff14,0 3px #090e19!important;background:#111b31!important;color:#b0bfd9!important;touch-action:manipulation}
+#shop #vehiclePicker button::before,#shop #vehiclePicker button::after{display:none!important}
+#shop #vehiclePicker button[aria-pressed=true]{background:#392715!important;color:#ffca75!important;border-color:#b47939!important}
+#shop #w140Credit{font:12px/1.5 sans-serif;color:#a4b1cf;padding:12px 2px}
+#shop #w140Credit a{color:#efbf76}
+@media(max-height:490px){#shop #vehiclePicker button{height:30px!important;font-size:12px!important}}
+</style></head>
 <body>
 <canvas id="view"></canvas><div id="shade"></div>
 <div hidden id="newYear">1 января 1996 года</div><div id="brand"><div id="mode" role="status"></div></div><div id="cruiseBadge" hidden></div>
 <div id="tools">
 <div id="weather"><svg viewBox="0 0 24 24"><g id="snow"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3"/></g><use href="#snow" transform="rotate(60 12 12)"/><use href="#snow" transform="rotate(-60 12 12)"/></svg><span id="outside">−8°C</span><b></b><span id="nightTime">23:04</span></div>
-<button id="carTools" aria-controls="stalks" aria-expanded="false" aria-label="Управление BMW" title="Управление BMW (B)"><svg viewBox="0 0 24 24"><path d="m4 11 2-6h12l2 6m-16 0h16l2 2v5H2v-5zM5 18v2m14-2v2M5 14h2m10 0h2"/></svg></button>
+<button id="carTools" aria-controls="stalks" aria-expanded="false" aria-label="Управление автомобилем" title="Управление автомобилем (B)"><svg viewBox="0 0 24 24"><path d="m4 11 2-6h12l2 6m-16 0h16l2 2v5H2v-5zM5 18v2m14-2v2M5 14h2m10 0h2"/></svg></button>
 <button id="sound" hidden title="Звук (M)" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="wave" d="M15.5 8.5q3.2 3.5 0 7M18.5 5.5q6 6.5 0 13"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button id="full" hidden title="Во весь экран (F)" aria-label="Во весь экран"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 <button id="pause" title="Пауза (Esc)" aria-label="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="lamps" aria-hidden="true"><i id="leftLamp"></i><b id="dashText"></b><i id="rightLamp"></i></div>
-<div id="stalks" hidden role="group" aria-label="Управление BMW">
+<div id="stalks" hidden role="group" aria-label="Управление автомобилем">
 <button data-act="KeyQ"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Левый</span><kbd>Q</kbd></button>
 <button data-act="KeyX"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v5m0 3v.5"/></svg><span>Аварийка</span><kbd>X</kbd></button>
 <button data-act="KeyE"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg><span>Правый</span><kbd>E</kbd></button>
@@ -2877,7 +2885,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="shop" hidden>
 <div id="turntable" aria-label="Повернуть автомобиль"></div>
 <div id="shopTitle">
- <div class="eyebrow" id="garageLabel">Гараж</div>
+ <div id="vehiclePicker" role="group" aria-label="Выбор автомобиля">
+  <button type="button" data-vehicle="0">BMW E34</button><button type="button" data-vehicle="1">S 600 V12</button>
+ </div>
  <h2 id="shopModel">BMW M5 E34</h2>
  <div class="shopBadges">
 
@@ -2901,6 +2911,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div id="swatches"></div>
   </div>
   <div id="parts"></div>
+  <div id="w140Credit" hidden>AMG Monoblock II · <a href="https://sketchfab.com/models/cfdf7e25c5a94f36a213ab524abcb1e7" target="_blank" rel="noopener">Jupiter</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · адаптация для игры<br>Материалы · Poly Haven</div>
  </div>
  <button class="primary" id="leave">Выехать из гаража</button>
 </aside></div>

@@ -1,3 +1,4 @@
+import { installW140 } from './game/w140.ts';
 import { installHandlingUpgrade } from './game/handlingUpgrade.ts';
 import { installTuningCatalog } from './game/tuningCatalog.ts';
 import { installE34AssetLoader } from './game/e34TextureEnhancer.ts';
@@ -39,7 +40,7 @@ import {
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
-installE34BodyKitBuilder();
+installW140(installE34BodyKitBuilder());
 installE34LiveFeatures();
 installWorldStockAssetLoader();
 (window as unknown as Record<string, unknown>).__D95_STYLES__ = {

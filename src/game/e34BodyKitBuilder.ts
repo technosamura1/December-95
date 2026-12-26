@@ -72,7 +72,7 @@ export function e34TrunkY(x: number, z: number): number {
   return base - crown;
 }
 
-class MeshAcc {
+export class MeshAcc {
   private buckets = new Map<AeroMatTag, { pos: number[]; idx: number[] }>();
 
   private get(mat: AeroMatTag) {
@@ -306,7 +306,7 @@ function rotEuler(p: Vec3, rx: number, ry: number, rz: number): Vec3 {
   return [x, y, z];
 }
 
-function computeVertexNormals(pos: Float32Array, idx: Uint32Array): Float32Array {
+export function computeVertexNormals(pos: Float32Array, idx: Uint32Array): Float32Array {
   const n = new Float32Array(pos.length);
   for (let i = 0; i < idx.length; i += 3) {
     const i0 = idx[i] * 3, i1 = idx[i + 1] * 3, i2 = idx[i + 2] * 3;
@@ -327,7 +327,7 @@ function computeVertexNormals(pos: Float32Array, idx: Uint32Array): Float32Array
 }
 
 /** Curved front bumper lip / splitter ribbon hugging e34FrontZ(x). */
-function addFrontLip(
+export function addFrontLip(
   acc: MeshAcc,
   mat: AeroMatTag,
   fwdExtend: number,
@@ -357,7 +357,7 @@ function addFrontLip(
 }
 
 /** Curved rear diffuser / valance ribbon hugging e34RearZ(x). */
-function addRearValance(acc: MeshAcc, mat: AeroMatTag, backExtend: number, yBot: number, yTop: number, maxX = 0.79) {
+export function addRearValance(acc: MeshAcc, mat: AeroMatTag, backExtend: number, yBot: number, yTop: number, maxX = 0.79) {
   const xs = [-maxX,-0.72,-0.62,-0.45,-0.20,0,0.20,0.45,0.62,0.72,maxX];
   const rings: Vec3[][] = xs.map(x => {
     const end = Math.max(0, (Math.abs(x)-0.60) / (maxX-0.60));
