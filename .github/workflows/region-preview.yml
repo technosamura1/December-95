@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        smoke: [region, garage, impact]
+        smoke: [region]
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:

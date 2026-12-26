@@ -53,7 +53,24 @@ const assert = require('node:assert/strict');
         await tap('#leave');
       }
     }
-    await page.keyboard.press('b');await snap('found');await page.keyboard.press('Escape');
+    await page.keyboard.press('b');
+    assert.equal(await page.locator('#stalks').isVisible(),true);await page.keyboard.press('b');
+    await page.keyboard.press('n');await snap('found');await page.keyboard.press('Escape');
+    await page.setViewportSize({width:820,height:390});
+    await tap('#pause');await snap('wide-menu');await tap('#regionMap');await snap('wide-map');await tap('#regionBack');await tap('#go');
+    for(const side of [1,-1]){
+      await page.evaluate(side=>{
+        const d=window.__D95_DEBUG__,road=d.getHighway(),p=road.path,c=d.car,k=5,u=37;
+        c.reset(p.forkBranchX(k,u,side),road.originS-(k*120+u),side*.27);c.vz=-10;c.vx=side*3;c.ignitionOff=false;
+      },side);
+      await page.waitForFunction(side=>window.__D95_DEBUG__.getHighway().path.district(5).fork.chosen===side,side);
+      const city=await page.evaluate(()=>window.__D95_DEBUG__.getHighway().path.district(21).label);
+      console.log('Steered to',city);
+      assert.equal(city,side===1?'Рудный':'Ладожск');
+    }
+    await page.reload();await page.waitForFunction(()=>window.__D95_DEBUG__?.getHighway());
+    await page.keyboard.press('n');
+    assert.match(await page.locator('#regionContents').innerText(),/Находки · 1 из 5/);
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
