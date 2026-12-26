@@ -191,9 +191,10 @@ test('W140 has its own V12 range, four ratios and heavier dynamics', () => {
 });
 
 test('W140 body, stock Monoblocks and ten variants per body slot have valid indexed geometry',async()=>{
-  const {bodyGeometry,installW140}=await import('../src/game/w140.ts');
+  const {readW140,installW140}=await import('../src/game/w140.ts');
   const {installE34BodyKitBuilder}=await import('../src/game/e34BodyKitBuilder.ts');
-  const primitives=bodyGeometry();
+  const primitives=readW140(readFileSync('public/models/w140/w140-body.glb')).primitives;
+  assert.ok(primitives.reduce((sum,p)=>sum+p.indices.length/3,0)>50000);
   assert.ok(['hood','trunk','glass','interior','headlight','taillightOuter'].every(role=>primitives.some(m=>m.nodeName===role)));
   globalThis.window={};
   try{

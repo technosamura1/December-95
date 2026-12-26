@@ -40,7 +40,7 @@ import {
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
-installW140(installE34BodyKitBuilder());
+const readyMercedes=installW140(installE34BodyKitBuilder());
 installE34LiveFeatures();
 installWorldStockAssetLoader();
 (window as unknown as Record<string, unknown>).__D95_STYLES__ = {
@@ -77,4 +77,13 @@ installWorldStockAssetLoader();
 const script = document.createElement('script');
 script.src = '/december95-engine.js';
 script.async = false;
-document.body.appendChild(script);
+// BMW starts immediately. Wait for the W140 only on a saved Mercedes start.
+let savedMercedes=false;
+try{savedMercedes=JSON.parse(localStorage.getItem('d95-activeVehicle')||'{}')?.id===1}catch{}
+const chooseMercedes=document.querySelector<HTMLButtonElement>('[data-vehicle="1"]');
+if(chooseMercedes)chooseMercedes.disabled=true;
+readyMercedes.then(()=>{
+  if(chooseMercedes)chooseMercedes.disabled=false;
+  if(savedMercedes)document.body.appendChild(script);
+});
+if(!savedMercedes)document.body.appendChild(script);
