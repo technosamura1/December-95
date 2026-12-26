@@ -2,7 +2,7 @@ export type VisualStyleId = 'pixel';
 export type QualityId = 'low' | 'medium' | 'high';
 export type PixelDensityId = 'chunky' | 'classic' | 'fine' | 'ultra';
 export type PixelDepthId = '12bit' | '16bit' | '24bit';
-export type UiFontId = 'departure' | 'pixellari' | 'terminus' | 'ark' | 'tiny5';
+export type UiFontId = 'tiny5';
 
 export interface UiFontMeta {
   id: UiFontId;
@@ -29,38 +29,10 @@ export const DEFAULT_PIXEL_SETTINGS: Readonly<PixelGraphicsSettings> = {
   pixelOutline: 100,
   pixelBloom: 110,
   pixelScanlines: 15,
-  uiFont: 'departure',
+  uiFont: 'tiny5',
 };
 
 export const UI_FONTS: readonly UiFontMeta[] = [
-  {
-    id: 'departure',
-    name: 'Departure Mono',
-    tag: 'Лоу-фай моно · 11px',
-    cssFamily: "'Departure Mono', monospace",
-    sample: "Декабрь · BMW E34 · Продолжить",
-  },
-  {
-    id: 'pixellari',
-    name: 'Pixellari Cyrillic',
-    tag: 'Игровой ретро · 16px',
-    cssFamily: "'PixCyrillic', monospace",
-    sample: "Декабрь · BMW E34 · Продолжить",
-  },
-  {
-    id: 'terminus',
-    name: 'Terminus',
-    tag: 'Терминал 90-х · Чёткий',
-    cssFamily: "'Terminus', monospace",
-    sample: "Декабрь · BMW E34 · Продолжить",
-  },
-  {
-    id: 'ark',
-    name: 'Ark Pixel 12',
-    tag: 'Hi-Bit готика · 12px',
-    cssFamily: "'Ark Pixel 12', monospace",
-    sample: "Декабрь · BMW E34 · Продолжить",
-  },
   {
     id: 'tiny5',
     name: 'Tiny5',
@@ -73,7 +45,7 @@ export const UI_FONTS: readonly UiFontMeta[] = [
 export const ALLOWED_STYLE_IDS: readonly VisualStyleId[] = ['pixel'] as const;
 export const ALLOWED_DENSITY_IDS: readonly PixelDensityId[] = ['chunky', 'classic', 'fine', 'ultra'] as const;
 export const ALLOWED_DEPTH_IDS: readonly PixelDepthId[] = ['12bit', '16bit', '24bit'] as const;
-export const ALLOWED_UI_FONT_IDS: readonly UiFontId[] = ['departure', 'pixellari', 'terminus', 'ark', 'tiny5'] as const;
+export const ALLOWED_UI_FONT_IDS: readonly UiFontId[] = ['tiny5'] as const;
 
 export const BAYER_4X4: readonly number[] = [
   0, 8, 2, 10,
@@ -86,17 +58,8 @@ export function normalizeStyleMode(_value?: unknown): VisualStyleId {
   return 'pixel';
 }
 
-export function normalizeUiFont(value: unknown): UiFontId {
-  if (
-    value === 'departure' ||
-    value === 'pixellari' ||
-    value === 'terminus' ||
-    value === 'ark' ||
-    value === 'tiny5'
-  ) {
-    return value;
-  }
-  return 'departure';
+export function normalizeUiFont(_value?: unknown): UiFontId {
+  return 'tiny5';
 }
 
 export function normalizePixelDensity(value: unknown, legacyQuality?: unknown): PixelDensityId {
