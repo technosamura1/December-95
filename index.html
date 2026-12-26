@@ -255,7 +255,6 @@ body:has(#condition:not([hidden])) #cruiseBadge{transform:translateY(-29px)}
 #settings .driveControls{border-bottom:1px solid #ffb87540;padding-bottom:13px;margin-bottom:15px}
 #settings .driveControls label{margin:4px 0}
 #settings #speedVal{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
-#settings #speedLimit{width:100%;margin:1px 0 6px}
 #settings #cruise{width:20px;height:20px;margin:0;cursor:pointer}
 #settings .driveControls p{font:14px/1.35 Cond,sans-serif;color:#d9c2a2;margin:7px 0 0}
 #settings .eyebrow{font-size:12px}#settings .snowHead{border-top:1px solid #ffb87533;padding-top:10px;margin-top:11px}
@@ -1046,9 +1045,6 @@ body:not(.one-finger) #oneHand,body.clean #oneHand,body.servicing #oneHand,body.
 @media(max-width:760px),(pointer:coarse){
  body.one-finger #gauge{left:auto!important;right:var(--right)!important;transform:none!important;bottom:max(14px,env(safe-area-inset-bottom))!important;width:min(54vw,210px)!important}
 }
-#stalks #driveModeBtn{grid-column:1/-1;height:40px!important;flex-direction:row!important;gap:8px!important;font-size:13.5px!important;letter-spacing:.06em;text-transform:uppercase}
-#stalks #driveModeBtn[data-mode=winter]{background:linear-gradient(180deg,#12293d,#0a1926);border-color:#5bb8ff;color:#a8dcff}
-#stalks #driveModeBtn[data-mode=sport]{background:linear-gradient(180deg,#471a0e,#290d07);border-color:#ff6a2b;color:#ffb48a}
 
 /* === PHOTO MODE 'МЫЛЬНИЦА 95' (OVERLAP-FREE VIEWFINDER) === */
 body.photo-mode>:is(#brand,#help,#tools,#notice,#gauge,#radar,#condition,#cruiseBadge,#time,#rescue,#startBtn,#touch,#stalks,#lamps){display:none!important}
@@ -1253,10 +1249,6 @@ button,select,input,output,kbd{font-family:var(--px-font)}
  font:400 9px/1 var(--px-title)!important;
  color:#9db4de!important;
  background:none!important;border:0!important;box-shadow:none!important;
-}
-#stalks #driveModeBtn{
- height:44px!important;
- font:700 13px/1 var(--px-font)!important;
 }
 
 /* HUD: Bottom hotkeys, Notices, Rescue, Engine Start, Touch buttons */
@@ -2652,10 +2644,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button data-act="KeyH"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Моргнуть</span><kbd>H</kbd></button>
 <button data-act="KeyV"><svg viewBox="0 0 24 24"><path d="M2 8q10-6 20 0l-4 10a19 19 0 0 0-12 0L2 8m10 9 6-8"/></svg><span>Дворники</span><kbd>V</kbd></button>
 <button data-act="KeyI"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6a8 8 0 1 0 10 0"/></svg><span>Заглушить</span><kbd>I</kbd></button>
-<button id="driveModeBtn" data-mode="normal"><span>Режим: Стандарт</span><kbd>Z</kbd></button>
 </div>
 <canvas id="radar" role="button" tabindex="0" aria-label="Карта Мурино" title="Карта Мурино (Tab)" width="480" height="480"></canvas><canvas id="gauge" width="1020" height="312" aria-label="Цифровая приборная панель BMW 1995"></canvas>
-<div id="help"><div><kbd>W A S D</kbd> Ход</div><div><kbd>Пробел</kbd> Ручник</div><div><kbd>L</kbd> Свет</div><div><kbd>V</kbd> Дворники</div><div><kbd>Z</kbd> Зима/Спорт</div><div><kbd>K</kbd> Фото</div><div><kbd>N</kbd> Палитра</div><div><kbd>G</kbd> Сервис</div></div>
+<div id="help"><div><kbd>W A S D</kbd> Ход</div><div><kbd>Пробел</kbd> Ручник</div><div><kbd>L</kbd> Свет</div><div><kbd>V</kbd> Дворники</div><div><kbd>K</kbd> Фото</div><div><kbd>G</kbd> Сервис</div></div>
 <button hidden id="rescue">Вернуться на трассу <kbd>R</kbd></button>
 <button hidden id="startBtn">Завести двигатель <kbd>I</kbd></button>
 <div id="condition" hidden></div><div id="time" hidden></div><div id="notice" hidden></div>
@@ -2666,12 +2657,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="ph-frame"></div><div class="ph-cross"></div>
  <div class="ph-top">
   <span class="ph-pill">МЫЛЬНИЦА ’95 · PIXEL 35MM</span>
-  <span class="ph-pill" id="photoStyleTag">ПИКСЕЛЬ · ЗИМА '95</span>
  </div>
  <div class="ph-bottom">
   <div class="ph-stamp" id="photoStampEl">31 12 '95</div>
   <div class="ph-bar">
-   <button type="button" id="photoStyleBtn">Палитра</button>
    <button type="button" id="photoStampBtn">Дата: Вкл</button>
    <button type="button" id="photoZoomBtn">Зум</button>
    <button type="button" id="photoHoodBtn" aria-pressed="false">Капот</button>
@@ -2708,10 +2697,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="tab-pane" data-pane="drive">
    <div class="driveControls">
     <div class="set-card">
-     <label for="driveMode">Режим E34<select id="driveMode"><option value="normal">Стандарт</option><option value="winter">Зима · мягкий старт</option><option value="sport">Спорт · дрифт / хлопки</option></select></label>
-     <label class="tune" for="speedLimit">Лимит скорости<output id="speedVal" for="speedLimit"></output><input aria-label="Лимит скорости, км/ч" id="speedLimit" type="range" min="40" max="230" step="5" value="230"></label>
      <label class="toggle" for="cruise">Круиз-контроль <input type="checkbox" id="cruise"></label>
-     <p>Нажми газ один раз, чтобы держать скорость. Тормоз или ручник отключают круиз.</p>
+     <p>Одно нажатие удерживает газ. Тормоз или ручник отключают круиз.</p>
     </div>
     <div class="set-card">
      <label class="toggle" for="oneFinger">Управление 1 пальцем <input type="checkbox" id="oneFinger"></label>
@@ -2730,30 +2717,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="fontPicker" class="font-picker" role="group" aria-label="Выбор пиксельного шрифта интерфейса">
      <button type="button" class="font-opt" data-ui-font="departure" aria-pressed="true">
       <span class="font-opt-head"><strong class="font-opt-name">Departure Mono</strong><span class="font-opt-tag">Лоу-фай моно · 11px</span></span>
-      <span class="font-opt-sample">Зима ’95 · BMW E34 · Продолжить</span>
+      <span class="font-opt-sample">Декабрь · BMW E34 · Продолжить</span>
      </button>
      <button type="button" class="font-opt" data-ui-font="pixellari" aria-pressed="false">
       <span class="font-opt-head"><strong class="font-opt-name">Pixellari Cyrillic</strong><span class="font-opt-tag">Игровой ретро · 16px</span></span>
-      <span class="font-opt-sample">Зима ’95 · BMW E34 · Продолжить</span>
+      <span class="font-opt-sample">Декабрь · BMW E34 · Продолжить</span>
      </button>
      <button type="button" class="font-opt" data-ui-font="terminus" aria-pressed="false">
       <span class="font-opt-head"><strong class="font-opt-name">Terminus</strong><span class="font-opt-tag">Терминал 90-х · Чёткий</span></span>
-      <span class="font-opt-sample">Зима ’95 · BMW E34 · Продолжить</span>
+      <span class="font-opt-sample">Декабрь · BMW E34 · Продолжить</span>
      </button>
      <button type="button" class="font-opt" data-ui-font="ark" aria-pressed="false">
       <span class="font-opt-head"><strong class="font-opt-name">Ark Pixel 12</strong><span class="font-opt-tag">Hi-Bit готика · 12px</span></span>
-      <span class="font-opt-sample">Зима ’95 · BMW E34 · Продолжить</span>
+      <span class="font-opt-sample">Декабрь · BMW E34 · Продолжить</span>
      </button>
      <button type="button" class="font-opt" data-ui-font="tiny5" aria-pressed="false">
       <span class="font-opt-head"><strong class="font-opt-name">Tiny5</strong><span class="font-opt-tag">Цифровой LCD · 5px</span></span>
-      <span class="font-opt-sample">Зима ’95 · BMW E34 · Продолжить</span>
+      <span class="font-opt-sample">Декабрь · BMW E34 · Продолжить</span>
      </button>
     </div>
    </div>
    <div class="set-card">
-    <div class="set-card-title">Пиксельная сетка и палитра</div>
+    <div class="set-card-title">Пиксельная сетка и цвет</div>
     <label for="pixelDensity">Плотность пикселей<select id="pixelDensity"><option value="chunky">216p · Крупные</option><option value="classic">288p · Классика</option><option value="fine">360p · Чёткие</option><option value="ultra">432p · Ультра</option></select></label>
-    <label for="pixelPalette">Палитра<select id="pixelPalette"><option value="winter95">Зима '95</option><option value="neonoir">Нео-Нуар</option><option value="amber">Закат '95</option><option value="frost">Ледяная ночь</option></select></label>
     <label for="pixelDepth">Битность цвета<select id="pixelDepth"><option value="12bit">12-bit · Ретро</option><option value="16bit">16-bit · Классика</option><option value="24bit">24-bit · Hi-Bit</option></select></label>
    </div>
    <div class="set-card">
@@ -2806,14 +2792,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div class="aaa-stats">
     <div class="aaa-stat"><span>Автомобиль</span><strong>BMW 525i E34</strong></div>
     <div class="aaa-stat"><span>Кузов</span><strong id="mStatHealth">100%</strong></div>
-    <div class="aaa-stat"><span>Режим</span><strong id="mStatDrive">Стандарт</strong></div>
+    <div class="aaa-stat"><span>Мощность</span><strong id="mStatPower">315 л.с.</strong></div>
    </div>
   </div>
  </aside>
  <footer class="nfs-footer" aria-label="Быстрые параметры и управление">
   <div class="nfs-quick">
-   <button id="driveModeMenu"><span>Стандарт</span><small>Z</small></button>
-   <button id="styleMenuBtn"><span>Зима '95</span><small>N</small></button>
    <button id="toggleSoundMenu" aria-pressed="true"><span>Звук: Вкл</span><small>M</small></button>
    <button id="toggleFullMenu" aria-pressed="false"><span>Весь экран</span><small>F</small></button>
   </div>
@@ -2836,7 +2820,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="shopBadges">
   <span class="shopBadge star" id="starBadge">★ 4.0</span>
   <span class="shopBadge" id="hpBadge">315 Л.С.</span>
-  <span class="shopBadge" id="spdBadge">248 КМ/Ч</span>
+  <span class="shopBadge" id="spdBadge">245 КМ/Ч</span>
  </div>
 </div>
 <aside id="custom" class="overlay">
@@ -2844,7 +2828,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="meter"><i></i></div>
  <div class="perfStats">
   <div class="statLine"><span>Ускорение</span><div class="statBar"><i id="statAccel" style="width:55%"></i></div><b class="statVal" id="statAccelV">55</b></div>
-  <div class="statLine"><span>Скорость</span><div class="statBar"><i id="statTop" style="width:60%"></i></div><b class="statVal" id="statTopV">60</b></div>
+  <div class="statLine"><span>Занос</span><div class="statBar"><i id="statDrift" style="width:0%"></i></div><b class="statVal" id="statDriftV">0</b></div>
   <div class="statLine"><span>Управление</span><div class="statBar"><i id="statHand" style="width:65%"></i></div><b class="statVal" id="statHandV">65</b></div>
  </div>
  <div id="tuneTabs" role="tablist"></div>
@@ -2859,6 +2843,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </aside></div>
 <div id="loader"><div style="text-align:center"><h1>DECEMBER '95</h1><div id="loadErr" style="margin-top:16px;font:400 14px/1.45 'Departure Mono',monospace;color:#ffb04a;max-width:88vw;word-break:break-word;opacity:.92">PIXEL ART EDITION · загрузка...</div></div></div>
 <script>(function(){var el=document.getElementById("loadErr");function show(m){if(el){el.style.color="#ff6b4a";el.textContent="Ошибка: "+m;}}window.addEventListener("error",function(e){show((e.message||"Script error")+(e.lineno?" (стр. "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||String(e.reason));});})();</script>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/main.js?v=8ab7ca920538"></script>
 </body>
 </html>

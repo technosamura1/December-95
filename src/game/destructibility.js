@@ -138,7 +138,8 @@ export function resolvePropImpact(prop, carX, carZ, carVx, carVz, carRadius = 1.
     const dz = prop.z - carZ;
     const minDist = carRadius + prop.radius;
     const distSq = dx * dx + dz * dz;
-    if (distSq > minDist * minDist) {
+    const closing = dx * carVx + dz * carVz;
+    if (distSq > minDist * minDist || Math.hypot(carVx, carVz) < 0.55 || distSq > 1e-6 && closing <= 0) {
         return {
             hit: false,
             speedBleed: 0,
