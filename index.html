@@ -2482,7 +2482,7 @@ button,select,input,output,kbd{font-family:var(--px-font)}
 /* Garage. Keep the car, tuning list and exit visible at the same time. */
 #shop{--column:clamp(338px,34vw,416px);--sheet-h:0px;--rim:#405577;--gold:#ffc471;--muted:#9aaeca;--space:14px;padding:var(--space) var(--right)}
 #shop #shopTitle{top:max(14px,env(safe-area-inset-top));left:var(--left)}
-#shop #buildTitle{display:block!important;font:12px/1.2 var(--px-font);letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+#shop #garageLabel{display:block!important;font:12px/1.2 var(--px-font);letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
 #shop #shopModel{font:700 clamp(17px,2vw,25px)/1.2 var(--px-font)!important;letter-spacing:.025em;margin:5px 0 8px}
 #shop #shopTitle .shopBadge{display:inline-block;background:none!important;border:0!important;padding:0!important;box-shadow:none;color:#c8d6ec!important;font:13px/1.1 var(--px-font)!important}
 #shop #shopTitle .shopBadge+.shopBadge::before{content:"·";color:#e19354;padding-right:9px}
@@ -2507,8 +2507,6 @@ button,select,input,output,kbd{font-family:var(--px-font)}
 #shop #statDrift{background:#ef8d5b!important}
 #shop #custom .tuneScroll{touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#556d91 #10192a}
 #shop #parts,#shop #paintBox{flex-shrink:0;min-width:0}
-#shop #custom #parts .buildChoice{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:47px;margin:3px 0;padding:8px 10px!important;font-size:13px!important}
-#shop #custom .buildChoice small{color:inherit;opacity:.84;white-space:nowrap;font-size:10px}
 #shop #custom .partRow{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1.36fr) 38px;gap:6px!important;padding:8px 0!important}
 #shop #custom .partRow b,#shop #custom .partRow span{font:12px/1.25 var(--px-font)!important;min-width:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
 #shop #custom .partRow span{color:#ffd09a}
@@ -2521,7 +2519,6 @@ button,select,input,output,kbd{font-family:var(--px-font)}
  #shop #custom .perfStats{padding:2px 0!important}
  #shop #custom #tuneTabs button,#shop #custom .service button,#shop #camBar button{min-height:30px;padding:4px!important;font-size:11px!important}
  #shop #custom #leave{min-height:34px}
- #shop #custom #parts .buildChoice{min-height:38px;font-size:12px!important}
  #shop #custom .partRow{padding:3px 0!important;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.36fr) 34px;gap:3px!important}
  #shop #custom .partRow b,#shop #custom .partRow span{font-size:11px!important}
  #shop #camBar{bottom:max(7px,env(safe-area-inset-bottom))}
@@ -2538,6 +2535,12 @@ button,select,input,output,kbd{font-family:var(--px-font)}
  #shop #custom #tuneTabs button{font-size:11px!important}
  #shop #custom .partRow{padding:4px 0!important}
 }
+
+#shop #custom #tuneTabs button:last-child{grid-column:span 2}
+#shop #custom .partRow span[data-count]::after{content:attr(data-count);display:block;font:10px/1.25 var(--px-font);letter-spacing:.04em;color:#aabedb;margin-top:2px}
+#shop #custom #swatches{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;margin:10px 3px 14px}
+#shop #custom #swatches button{height:30px!important;min-height:0!important;padding:0!important;border:1px solid #ffffff38!important;border-image:none!important;background-image:none!important;box-shadow:inset 0 5px 8px #ffffff1a,inset 0 -4px 6px #0002!important}
+#shop #custom #swatches button[aria-pressed=true]{outline:2px solid #ffc471!important;outline-offset:2px}
 </style><script type="text/plain" id="licenses">The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -2874,7 +2877,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="shop" hidden>
 <div id="turntable" aria-label="Повернуть автомобиль"></div>
 <div id="shopTitle">
- <div class="eyebrow" id="buildTitle">Гараж</div>
+ <div class="eyebrow" id="garageLabel">Гараж</div>
  <h2 id="shopModel">BMW M5 E34</h2>
  <div class="shopBadges">
 
@@ -2903,6 +2906,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </aside></div>
 <div id="loader"><div style="text-align:center"><h1>DECEMBER '95</h1><div id="loadErr" style="margin-top:16px;font:400 14px/1.45 'Departure Mono',monospace;color:#ffb04a;max-width:88vw;word-break:break-word;opacity:.92">PIXEL ART EDITION · загрузка...</div></div></div>
 <script>(function(){var el=document.getElementById("loadErr");function show(m){if(el){el.style.color="#ff6b4a";el.textContent="Ошибка: "+m;}}window.addEventListener("error",function(e){show((e.message||"Script error")+(e.lineno?" (стр. "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||String(e.reason));});})();</script>
-<script type="module" src="./src/main.js?v=1ace94a1a66a"></script>
+<script type="module" src="./src/main.js?v=e7726aea5f15"></script>
 </body>
 </html>

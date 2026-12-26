@@ -8541,6 +8541,14 @@ get path(){return t},get originS(){return s},get trip(){return o}}}function gd(i
     gl_FragColor=vec4(mix(rgb,haze,fade*.96),1.);
    }`});
 }
+const winterFinishGLSL=`
+   vec3 winterFinish(vec3 base,float mode,float angle,float fleck){
+    if(mode<5.5)return base;
+    if(mode<6.5)return base*.92+vec3(.40,.69,1.)*(.05+.43*smoothstep(.68,.98,fleck));
+    if(mode<7.5)return mix(base,vec3(.79,.32,.09),.64*pow(1.-clamp(angle,0.,1.),1.4)+.08);
+    if(mode<8.5)return base*.84+vec3(.07,.075,.082);
+    return mix(base*.23,vec3(.23,.26,.29),smoothstep(.36,.78,fleck));
+   }`;
 function makeE34GlbMat(opts){
  const isGlass=opts.role===1;
  return new Le({
@@ -8588,11 +8596,23 @@ function makeE34GlbMat(opts){
     float G=(ndl/(ndl*(1.-k)+k))*(ndv/(ndv*(1.-k)+k));
     return clamp((D*G)/(4.*ndv*ndl+0.02),0.,12.)*ndl;
    }
+   ${winterFinishGLSL}
    float e34Fresnel(float ndv,float f0){
     return f0+(1.-f0)*pow(clamp(1.-ndv,0.,1.),4.2);
    }
    vec4 evalE34Livery(vec3 cp,float liv,vec3 vCol){
     if(liv<0.5)return vec4(0.);
+    if(liv>8.5){
+     // Layered mountain silhouette across both doors and lower quarter panels.
+     float x=cp.z+.14;
+     float peak=max(.83-.53*abs(x-.63),.71-.46*abs(x+.39));
+     peak=max(peak,.66-.61*abs(x-1.6))+.018*sin(23.*x)+.009*sin(43.*x);
+     float side=smoothstep(.64,.74,abs(cp.x))*smoothstep(.26,.33,cp.y);
+     float snow=1.-smoothstep(.038,.066,peak-cp.y+.018*sin(x*12.));
+     float nearHill=smoothstep(.0,.025,.48+.06*sin(5.*x)-cp.y);
+     vec3 ridge=mix(vCol*.66,vec3(.92,.97,1.),snow);
+     return vec4(mix(ridge,vCol*.27,nearHill),side*(1.-smoothstep(peak-.006,peak+.006,cp.y)));
+    }
     float ax=abs(cp.x);
     if(liv<1.5){
      // 1: BMW M-Motorsport diagonal 3-color tri-stripes (Sky Blue / Royal Navy / M-Crimson)
@@ -8731,6 +8751,10 @@ function makeE34GlbMat(opts){
      float ggx=e34GGX(N,V,keyL,0.055+gDmg*.14);
      vec3 glassBase=mix(vec3(.042,.058,.082),vec3(.006,.009,.015),tintLvl);
      vec3 mirrorTint=tintId>4.5?vec3(1.18,.88,.54):tintId>3.5?vec3(.56,.88,1.35):vec3(1.);
+     if(tintId>8.5)mirrorTint=vec3(.18,1.46,1.42);
+     else if(tintId>7.5)mirrorTint=vec3(1.72,1.61,1.51);
+     else if(tintId>6.5)mirrorTint=vec3(1.16,.55,1.62);
+     else if(tintId>5.5)mirrorTint=vec3(.32,1.06,.58);
      rgb=glassBase+envCol*mirrorTint*fres*mix(.68,1.18,tintId>3.5?.9:tintLvl)+vec3(.82,.90,1.)*ggx*(.28+.18*tintLvl)+vec3(.92,.78,.58)*min(.42,shine*.35);
      alpha=mix(.46,.95,tintId>3.5?.84:tintLvl)+fres*.24;
      if(gDmg>.14){
@@ -8782,7 +8806,7 @@ function makeE34GlbMat(opts){
      float isMatte=(isCarbonZone<.5&&pFin>2.5&&pFin<3.5)?1.:0.;
      float isGloss=(isCarbonZone<.5&&pFin>1.5&&pFin<2.5)?1.:0.;
      float isChrome=(isCarbonZone<.5&&pFin>3.5&&pFin<4.5)?1.:0.;
-     float isCham=(isCarbonZone<.5&&pFin>4.5)?1.:0.;
+     float isCham=(isCarbonZone<.5&&pFin>4.5&&pFin<5.5)?1.:0.;
      if(uRoofFinish>2.5&&uRoofFinish<3.5&&isRoofZone>0.5)isMatte=1.;
      vec3 basePaint=uPaintColor;
      // Apply NFS Underground 2 / Most Wanted car-space vinyl livery!
@@ -8791,6 +8815,10 @@ function makeE34GlbMat(opts){
      // Apply dedicated roof finish overrides
      if(uRoofFinish>0.5&&isRoofZone>0.01){
       vec3 rCol=uRoofFinish<1.5?vec3(0.015,0.018,0.024):uRoofFinish<3.5?vec3(0.025,0.028,0.034):uRoofFinish<4.5?vec3(0.84,0.88,0.92):uVinylColor;
+      if(uRoofFinish>8.5)rCol=mix(vec3(.022,.028,.037),vec3(.89,.91,.95),mod(floor(vCarPos.x*6.)+floor(vCarPos.z*6.),2.));
+      else if(uRoofFinish>7.5)rCol=vec3(.033,.087,.19);
+      else if(uRoofFinish>6.5)rCol=vec3(.67,.26,.115);
+      else if(uRoofFinish>5.5)rCol=vec3(.81,.66,.38);
       if(uRoofFinish<1.5||uRoofFinish>2.5)basePaint=mix(basePaint,rCol,isRoofZone);
      }
      vec3 pCol=basePaint*ao*(.92+.22*flake);
@@ -8806,6 +8834,10 @@ function makeE34GlbMat(opts){
       vec3 c1=vec3(0.08,0.72,0.58),c2=vec3(0.18,0.22,0.86),c3=vec3(0.76,0.12,0.56);
       vec3 chCol=ang<.5?mix(c1,c2,ang*2.):mix(c2,c3,(ang-.5)*2.);
       pCol=mix(pCol,chCol*ao*1.12,.76);
+     }
+     if(isCarbonZone<.5 && isRoofZone*min(1.,uRoofFinish)<.5){
+      pCol=winterFinish(pCol,pFin,ndv,flake);
+      if(pFin>7.5)isMatte=.70;
      }
      // Primer scuff & bare scratched steel on crumpled body panels
      vec3 primerCol=vec3(.26,.28,.32)*(.82+.32*scratchN);
@@ -8840,20 +8872,24 @@ function makeE34GlbMat(opts){
       vec3 slushCol=mix(vec3(.42,.48,.56),vec3(.74,.80,.88),smoothstep(.30,.78,fn))*(cold*1.52+direct*1.12+vec3(.07,.08,.10));
       rgb=mix(rgb,slushCol,fMask);
      }
-     // Live Emissive Lamps (6 headlight styles + 6 taillight styles + white reverse lamps!)
+     // Live Emissive Lamps (10 headlight styles + 10 taillight styles + white reverse lamps!)
      if(uRole>1.5&&uRole<2.5){
       float sideHead=localPos.z>0.?headSides.x:headSides.y;
       float lampAlive=sideHead*(1.-smoothstep(.35,.82,vDmg));
       float hl=paintMeta.z;
       vec3 hlTint=hl>4.5?vec3(1.45,.12,.14):hl>3.5?vec3(.78,.86,1.04):hl>2.5?vec3(1.24,.98,.18):hl>1.5?vec3(.76,.94,1.38):hl>.5?vec3(1.04,1.08,1.20):vec3(1.14,.94,.70);
+      if(hl>8.5)hlTint=vec3(1.29,1.23,1.12);
+      else if(hl>7.5)hlTint=vec3(1.05,1.31,.21);
+      else if(hl>6.5)hlTint=vec3(.32,1.25,1.48);
+      else if(hl>5.5)hlTint=vec3(1.55,.59,.09);
       if(hl>3.5&&hl<4.5)rgb*=.42;
-      float hlPow=em.g*max(head,hl>4.5?.65:0.)*(.82+.68*highBeam)*lampAlive;
+      float hlPow=em.g*max(head,hl>4.5&&hl<5.5?.65:0.)*(.82+.68*highBeam)*lampAlive;
       rgb=mix(rgb*.34,rgb,max(.18,lampAlive));
       rgb+=hlTint*hlPow*.95;
-      if(((hl>.5&&hl<1.5)||hl>4.5)&&em.g>.08&&lampAlive>.25){
+      if(((hl>.5&&hl<1.5)||(hl>4.5&&hl<5.5)||(hl>6.5&&hl<8.5))&&em.g>.08&&lampAlive>.25){
        vec2 lc=vec2(fract(vUv.x*16.2-.22)-.5,fract((1.-vUv.y)*15.6-.10)-.5);
        float ring=smoothstep(.15,.035,abs(length(lc)-.30));
-       rgb+=(hl>4.5?vec3(1.45,.10,.12):vec3(.94,.98,1.25))*ring*1.18*lampAlive;
+       rgb+=hlTint*ring*1.18*lampAlive;
       }
      }else if(uRole>2.5&&uRole<3.5){
       float sideB=localPos.z>0.?blink.z:blink.w;
@@ -8863,8 +8899,16 @@ function makeE34GlbMat(opts){
       else if(ts>1.5&&ts<2.5&&em.b>.05)rgb=mix(rgb,vec3(.76,.80,.88)*(cold*1.4+direct+.25),.75); // Euro Clear signal
       else if(ts>2.5&&ts<3.5)rgb=mix(rgb,vec3(.55,.04,.04)*(cold*1.3+direct+.2),.68); // All-Red cherry
       else if(ts>3.5&&ts<4.5)rgb=mix(rgb,vec3(.82,.86,.92)*(cold*1.4+direct+.3),.65); // Crystal clear
-      else if(ts>4.5)rgb*=.28; // Dark Smoked LED
+      else if(ts>8.5)rgb=mix(rgb,vec3(.68,.72,.77),.52);
+      else if(ts>7.5)rgb=rgb*.22+vec3(.28,.015,.026);
+      else if(ts>6.5)rgb=rgb*.18+vec3(.16,.009,.029);
+      else if(ts>5.5 && vCarPos.y>.757)rgb=vec3(.94,.31,.036)*(cold+direct+.33);
+      else if(ts>4.5&&ts<5.5)rgb*=.28; // Dark Smoked LED
       float ledBar=(ts>4.5)?smoothstep(.045,.012,abs(fract(vCarPos.y*22.)-.5)):1.;
+      if(ts>8.5)ledBar=step(.35,fract(vCarPos.x*30.))*step(.32,fract(vCarPos.y*31.));
+      else if(ts>7.5)ledBar=step(.53,fract(vCarPos.y*18.));
+      else if(ts>6.5)ledBar=step(.41,fract(vCarPos.x*27.));
+      else if(ts>5.5)ledBar=.48;
       vec3 tailCol=vec3(1.28,.08,.04)*em.r*tailLight*(.88+1.55*brake)*tailAlive*(ts>4.5?(0.55+0.95*ledBar):1.);
       vec3 ambCol=vec3(1.35,.58,.04)*em.b*sideB*1.75*tailAlive;
       float revZone=smoothstep(.62,.42,abs(vCarPos.x))*smoothstep(.82,.72,vCarPos.y);
@@ -8911,6 +8955,7 @@ function makeAeroPbrMat(mode,colorHex,rough,metal){
    uniform float highway,clock,uMode,uRough,uMetal,uLivery;
    uniform vec3 uColor,uVinylColor;
    varying vec3 pos,n,vCarPos;`+qf+`
+   ${winterFinishGLSL}
    float aGGX(vec3 N,vec3 V,vec3 L,float r){
     vec3 H=normalize(V+L);
     float ndh=max(dot(N,H),0.),ndl=max(dot(N,L),0.),ndv=max(dot(N,V),0.001);
@@ -8969,7 +9014,7 @@ function makeAeroPbrMat(mode,colorHex,rough,metal){
      float pFin=paintMeta.x;
      float isMatte=(pFin>2.5&&pFin<3.5)?1.:0.;
      float isChrome=(pFin>3.5&&pFin<4.5)?1.:0.;
-     float isCham=(pFin>4.5)?1.:0.;
+     float isCham=(pFin>4.5&&pFin<5.5)?1.:0.;
      col=uColor*(.90+.20*flake);
      if(pFin>.5&&pFin<1.5){
       vec3 pearlShift=mix(vec3(.05,.14,.28),vec3(.16,.05,.26),pow(1.-ndv,1.8));
@@ -8979,6 +9024,8 @@ function makeAeroPbrMat(mode,colorHex,rough,metal){
       vec3 chCol=ang<.5?mix(vec3(.08,.72,.58),vec3(.18,.22,.86),ang*2.):mix(vec3(.18,.22,.86),vec3(.76,.12,.56),(ang-.5)*2.);
       col=mix(col,chCol*1.05,.76);
      }
+     col=winterFinish(col,pFin,ndv,flake);
+     if(pFin>7.5)isMatte=.70;
      rough=isMatte>.5?.36:isChrome>.5?.06:.10;
      met=isMatte>.5?.18:isChrome>.5?.92:.55;
     }else if(uMode<1.5){
@@ -9801,15 +9848,15 @@ function Id(){
 
  // Build all contour-fitted NFS Underground 2 / Most Wanted E34 body parts from e34BodyKitBuilder!
  const KIT=window.__D95_E34_KIT__;
- const glbFrontAero=Array.from({length:7},(_,idx)=>KIT?mountPartBuffers(KIT.buildFrontBumper(idx),glbAeroGroup):null);
- const glbSkirts=Array.from({length:6},(_,idx)=>KIT?mountPartBuffers(KIT.buildSideSkirts(idx),glbAeroGroup):null);
- const glbRearAero=Array.from({length:6},(_,idx)=>KIT?mountPartBuffers(KIT.buildRearBumper(idx),glbAeroGroup):null);
- const glbHoodAddons=Array.from({length:7},(_,idx)=>KIT?mountPartBuffers(KIT.buildHoodAddon(idx),glbHoodAddonsPivot,0,-.910,.793):null);
- const glbSpoilers=Array.from({length:8},(_,idx)=>KIT?mountPartBuffers(KIT.buildSpoiler(idx),glbTrunkAddonsPivot,0,-1.013,-1.792):null);
- const glbWidebodies=Array.from({length:6},(_,idx)=>KIT?mountPartBuffers(KIT.buildWidebody(idx),glbAeroGroup):null);
- const glbRoofScoops=Array.from({length:6},(_,idx)=>KIT?mountPartBuffers(KIT.buildRoofScoop(idx),glbAeroGroup):null);
- const glbGrilles=Array.from({length:6},(_,idx)=>KIT?mountPartBuffers(KIT.buildGrilleAddon(idx),glbAeroGroup):null);
- const glbExhausts=Array.from({length:7},(_,idx)=>KIT?mountPartBuffers(KIT.buildExhaust(idx),glbAeroGroup):null);
+ const glbFrontAero=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildFrontBumper(idx),glbAeroGroup):null);
+ const glbSkirts=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildSideSkirts(idx),glbAeroGroup):null);
+ const glbRearAero=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildRearBumper(idx),glbAeroGroup):null);
+ const glbHoodAddons=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildHoodAddon(idx),glbHoodAddonsPivot,0,-.910,.793):null);
+ const glbSpoilers=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildSpoiler(idx),glbTrunkAddonsPivot,0,-1.013,-1.792):null);
+ const glbWidebodies=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildWidebody(idx),glbAeroGroup):null);
+ const glbRoofScoops=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildRoofScoop(idx),glbAeroGroup):null);
+ const glbGrilles=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildGrilleAddon(idx),glbAeroGroup):null);
+ const glbExhausts=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildExhaust(idx),glbAeroGroup):null);
 
  // Sculpted Engine Bay (S38B38 NA / Single Turbo / Twin Turbo) & NFSU2 Trunk Audio + NOS Bay!
  const glbEngineBays=KIT&&KIT.buildEngineBay?[0,1,3].map(st=>{
@@ -9859,7 +9906,8 @@ function Id(){
    fCap.rotation.y=g0.side>0?Math.PI/2:-Math.PI/2;
    g0.forgedWheelGroup.add(fCap);
    g0.forgedCap=fCap;
-   g0.rimStyleGroups=Array.from({length:7},(_,si)=>{
+   g0.rimStyleGroups=Array.from({length:10},(_,si)=>{
+    if(si===7)return null; // original turbine is loaded from the GLB
     const sg=mountPartBuffers(KIT.buildRimStyle(si,g0.side),g0.forgedWheelGroup);
     sg.visible=(si===0);
     return sg;
@@ -10051,7 +10099,7 @@ function Id(){
    spots.setW(0,kRad);spots.setW(1,kRad);spots.needsUpdate=true;
   }
   const hlMode=P.tune?.headlights||0;
-  const hlCols=[0xffe4b8,0xe8f2ff,0x9ad4ff,0xffd638,0x90a4c8,0xff2830];
+  const hlCols=[0xffe4b8,0xe8f2ff,0x9ad4ff,0xffd638,0x90a4c8,0xff2830,0xff8a1c,0x65efff,0xe6ff44,0xfff3da];
   const hc=new ee().setHex(hlCols[hlMode]||0xffe4b8,Mn);
   const kTint=K.geometry.attributes.tint;
   const kGlow=(re.head.value<.35&&!flashHi)?(hlMode===5?.72:0):(flashHi?1.55:1.12);
@@ -10089,7 +10137,7 @@ function Id(){
   const k=new ee().setHex(paintHex,Mn);
   const vinylHex=TUNE?.VINYL_COLORS?.[O.vinylColor||0]?.hex??0xf0f4fa;
   const vinylC=new ee().setHex(vinylHex,Mn);
-  const trimHexes=[0x5c6676,paintHex,0x12151c,0x1e222a,0xd8ae44,vinylHex];
+  const trimHexes=[0x5c6676,paintHex,0x12151c,0x1e222a,0xd8ae44,vinylHex,0xc26c40,0xe6eff8,0x1b50bc,0xa4b4c6];
   const trimCol=new ee().setHex(trimHexes[O.trimAccent||0]??0x5c6676,Mn);
   const rimHex=TUNE?.RIM_COLORS?.[O.rimColor||0]?.hex??0xe6eef8;
   const J=new ee().setHex(rimHex,Mn);
@@ -10122,7 +10170,7 @@ function Id(){
    ca.needsUpdate=true;
   }
 
-  // Toggle between high-detail sculpted 3D forged wheels (rims 0..6) and real E34 GLB turbine (rims 7)!
+  // Toggle between high-detail sculpted 3D forged wheels (rims 0..6 and 8..9) and real E34 GLB turbine (rims 7)!
   const useGlbWheel=glbActive&&(O.rims===7);
   const useForgedWheel=glbActive&&!useGlbWheel&&!!KIT;
   for(const bg of bbsExtras)bg.visible=(!glbActive&&O.rims===1);
@@ -10147,8 +10195,8 @@ function Id(){
      }
     }
     if(useForgedWheel&&g0.rimStyleGroups){
-     const rIdx=Math.max(0,Math.min(6,O.rims||0));
-     g0.rimStyleGroups.forEach((sg,idx)=>sg.visible=(idx===rIdx));
+     const rIdx=Math.max(0,Math.min(9,O.rims||0));
+     g0.rimStyleGroups.forEach((sg,idx)=>{if(sg)sg.visible=(idx===rIdx)});
      if(g0.forgedCap)g0.forgedCap.visible=(rIdx!==1&&rIdx!==5);
     }
    }
@@ -10628,7 +10676,7 @@ function Id(){
    const crush=P.damage.corner[(front?0:2)+(j>1?1:0)];
    const wob=loss>.16?Math.sin(rim.rotation.x)*loss*.24:0;
    const wobY=loss>.16?Math.cos(rim.rotation.x)*loss*.18:0;
-   const flare=[0,.010,.018,.024,.032,.042][tn.widebody||0];
+   const flare=[0,.010,.018,.024,.032,.042,.004,.023,.039,.046][tn.widebody||0]??0;
    const wBaseX=glbActive?.742+flare:.808;
    // Maintain the tire diameter as the alloy grows and the sidewall shrinks.
    const wBaseY=glbActive?.326*Math.cos(cambRad)+.072*Math.sin(cambRad):.336;
@@ -11351,7 +11399,7 @@ function Zd(i,t,syncSound){
 
  // Camera rig with smooth exponential damping & NFSU2 angles (default = exact 3/4 photo hero shot!)
  let h=2.42,hTarget=2.42,pitch=.165,pitchTarget=.165,zoom=.82,zoomTarget=.82,targetY=.58,targetYGoal=.58;
- let dragging=!1,autoSpin=!1,activeTab="builds",activeCam="photo";
+ let dragging=!1,autoSpin=!1,activeTab="body",activeCam="photo";
  let original={...l},focusZ=0,goalZ=0;
 
  const CAM_PRESETS=[
@@ -11387,19 +11435,6 @@ function Zd(i,t,syncSound){
   }
  }
 
- // Complete builds live alongside parts. Preserve the driver's plate.
- const builds=Object.entries(TUNE.TUNE_PRESETS).map(([id,item])=>{
-  const tune=TUNE.normalizeTuneState(item.patch);
-  return {id,label:item.label,tune,stats:TUNE.computePerformanceStats(tune)};
- });
- function sameBuild(other){
-  return Object.keys(other).every(key=>key==="plateNum"||key==="plateReg"||other[key]===l[key]);
- }
- function applyBuild(tune){
-  const plate={plateNum:l.plateNum,plateReg:l.plateReg};
-  Object.assign(l,tune,plate);
-  closeLids();setCamPreset("photo");syncUI();
- }
  function closeLids(){
   const state=ensureLive();if(state)state.hoodTarget=state.trunkTarget=0;
  }
@@ -11407,7 +11442,7 @@ function Zd(i,t,syncSound){
   Object.assign(l,original);closeLids();setCamPreset("photo");renderParts();syncUI();
  };
  const tabsEl=It("tuneTabs");
- const TABS=[{id:"builds",label:"Сборки",items:[]},...["body","paint","wheels","stance","perf","neon","vinyl"].map(id=>TUNE.TUNE_TABS.find(tab=>tab.id===id))];
+ const TABS=["body","paint","vinyl","wheels","stance","perf","neon"].map(id=>TUNE.TUNE_TABS.find(tab=>tab.id===id));
  if(tabsEl){
   tabsEl.innerHTML="";
   for(const tb of TABS){
@@ -11424,7 +11459,7 @@ function Zd(i,t,syncSound){
   }
  }
 
- // Build 12-color Paint Swatch grid
+ // Build the paint grid from the installed catalog.
  const swatchesEl=It("swatches");
  if(swatchesEl){
   swatchesEl.innerHTML="";
@@ -11468,16 +11503,6 @@ function Zd(i,t,syncSound){
   partsEl.innerHTML="";
   partsEl.parentElement.scrollTop=0;
   if(paintBox)paintBox.hidden=(activeTab!=="paint");
-  if(activeTab==="builds"){
-   for(const {id,label,tune,stats} of builds){
-    const b=document.createElement("button");
-    b.className="buildChoice";b.dataset.preset=id;
-    const name=document.createElement("span"),power=document.createElement("small");
-    name.textContent=label;power.textContent=stats.hp+" л.с.  ·  "+stats.topSpeedKmh+" км/ч";
-    b.append(name,power);b.onclick=()=>applyBuild(tune);partsEl.append(b);
-   }
-   return;
-  }
   // Showcase action row in Body tab: Open Hood (S38B38 / Turbo), Open Trunk (Audio + NOS), Wash Winter Slush!
   if(activeTab==="body"){
    const actRow=document.createElement("div");
@@ -11532,7 +11557,10 @@ function Zd(i,t,syncSound){
      setCamPreset("photo");pitchTarget=.40;
     }else if(def.key==="camber"||def.key==="spacers"){setCamPreset("rear")}
     else if(def.camPreset==="rear")setCamPreset("rear");
-    else if(def.camPreset==="front"||def.camPreset==="hood")setCamPreset("photo");
+    else if(def.key==="roofScoop"||def.key==="roofFinish"){setCamPreset("photo");pitchTarget=.62;targetYGoal=.92}
+    else if(def.key==="grille"||def.key==="headlights")setCamPreset("front");
+    else if(def.camPreset==="hood"){setCamPreset("photo");pitchTarget=.45}
+    else if(def.camPreset==="front")setCamPreset("photo");
     else if(def.camPreset==="wheel")setCamPreset("wheel");
     else if(def.camPreset==="side")setCamPreset("side");
     else if(def.camPreset==="under")setCamPreset("photo");
@@ -11542,17 +11570,17 @@ function Zd(i,t,syncSound){
  }
 
  function syncUI(){
-  const match=builds.find(b=>sameBuild(b.tune));
   It("shopModel").textContent=TUNE.modelName(l.engine);
-  It("buildTitle").textContent=match?match.label:"Своя сборка";
+  It("garageLabel").textContent="Гараж · "+TABS.find(tab=>tab.id===activeTab).label;
   It("undoTune").disabled=Object.keys(original).every(key=>original[key]===l[key]);
-  for(const btn of It("parts").querySelectorAll("[data-preset]")){
-   btn.setAttribute("aria-pressed",String(btn.dataset.preset===match?.id));
-  }
   for(const tb of TABS){
    for(const def of (tb.items||[])){
     const sp=It("part-"+def.key);
-    if(sp)sp.textContent=def.values[l[def.key]||0]||"";
+    if(sp){
+     const selected=l[def.key]||0;
+     sp.textContent=def.values[selected];
+     sp.dataset.count=(selected+1)+" / "+def.values.length;
+    }
    }
   }
   const ls=ensureLive();
@@ -11619,7 +11647,7 @@ function Zd(i,t,syncSound){
 
  let savedSunset=0,savedCam=0;
  function g(){
-  original={...l};activeTab="builds";focusZ=goalZ=0;
+  original={...l};activeTab="body";focusZ=goalZ=0;
   savedSunset=re.sunset.value;savedCam=re.camView.value;
   re.sunset.value=0;re.camView.value=1;re.studioView.value=1;
   It("shop").hidden=!1,document.body.classList.add("servicing");

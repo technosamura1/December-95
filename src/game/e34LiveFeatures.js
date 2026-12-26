@@ -84,6 +84,33 @@ export function formatRussianPlate(rawNumber, rawRegion) {
 }
 export function getExhaustTipPositions(exhaustIdx) {
     switch(exhaustIdx){
+        case 7:
+            return [
+                {
+                    x: -.50,
+                    y: .232,
+                    z: 2.594
+                }
+            ];
+        case 8:
+            return [
+                -.535,
+                .535
+            ].map((x)=>({
+                    x,
+                    y: .231,
+                    z: 2.585
+                }));
+        case 9:
+            return [
+                -.104,
+                0,
+                .104
+            ].map((x)=>({
+                    x,
+                    y: .226,
+                    z: 2.608
+                }));
         case 1:
             return [
                 {

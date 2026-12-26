@@ -480,6 +480,43 @@ function addRearValance(acc, mat, backExtend, yBot, yTop, maxX = 0.79) {
 export function buildFrontBumper(idx) {
     const acc = new MeshAcc();
     if (idx === 1) return [];
+    if (idx >= 7) {
+        if (idx === 7) {
+            addFrontLip(acc, 'black', .024, .158, .215);
+            acc.addBox('black', 0, .342, -2.282, 1.02, .034, .084);
+            for (const x of [
+                -.39,
+                -.13,
+                .13,
+                .39
+            ]){
+                acc.addBox('chrome', x, .38, -2.28, .036, .08, .08);
+                acc.addTubeZ('black', x, .47, -2.355, -2.247, .108, .091, 18);
+                acc.addTubeZ('chrome', x, .47, -2.36, -2.348, .095, .095, 18);
+                acc.addTubeZ('gold', x, .47, -2.365, -2.355, .083, .083, 18);
+            }
+        } else if (idx === 8) {
+            addFrontLip(acc, 'body', .049, .148, .225, .86);
+            addFrontLip(acc, 'carbon', .106, .124, .15, .875);
+            for (const sign of [
+                -1,
+                1
+            ]){
+                acc.addBox('trim', sign * .356, .229, -2.285, .016, .204, .028, .2);
+                acc.addBox('black', sign * .60, .212, -2.17, .202, .076, .066, 0, sign * .25);
+                acc.addBox('carbon', sign * .85, .198, -2.01, .021, .099, .196, .19);
+            }
+        } else {
+            addFrontLip(acc, 'black', .046, .155, .24);
+            acc.addBox('trim', 0, .175, -2.257, .98, .092, .16, -.24);
+            for(let j = -3; j <= 3; j++)acc.addBox('black', j * .114, .18, -2.332, .069, .035, .028, -.24);
+            for (const sign of [
+                -1,
+                1
+            ])acc.addBox('mRed', sign * .56, .206, -2.21, .049, .144, .082, .24);
+        }
+        return acc.finish();
+    }
     if (idx === 0) {
         addFrontLip(acc, 'trim', 0.008, 0.156, 0.194, 0.825);
     } else if (idx === 2) {
@@ -545,7 +582,11 @@ export function buildSideSkirts(idx) {
         0.851,
         0.862,
         0.875,
-        0.895
+        0.895,
+        .844,
+        .87,
+        .879,
+        .86
     ][idx] ?? 0.84;
     const drop = [
         0.167,
@@ -553,7 +594,11 @@ export function buildSideSkirts(idx) {
         0.157,
         0.151,
         0.143,
-        0.139
+        0.139,
+        .16,
+        .144,
+        .137,
+        .156
     ][idx] ?? 0.167;
     const stations = [
         -1.036,
@@ -575,7 +620,7 @@ export function buildSideSkirts(idx) {
             const flare = Math.max(0, (Math.abs(z + 0.04) - 0.68) / 0.33);
             const kick = idx >= 3 ? Math.max(0, (z - 0.48) / 0.49) : 0;
             const x = reach + 0.011 * flare + 0.012 * kick;
-            const low = drop + 0.012 * (z + 1) + 0.009 * flare;
+            const low = drop + (idx === 8 ? .048 * (1 - z) / 2 : 0) + 0.012 * (z + 1) + 0.009 * flare;
             const high = 0.253 + 0.017 * flare + 0.031 * kick;
             shell.push([
                 [
@@ -634,8 +679,15 @@ export function buildSideSkirts(idx) {
             ]);
         }
         acc.addLoft('body', shell);
-        acc.addLoft(idx >= 3 ? 'carbon' : 'trim', strip);
-        if (idx >= 4) {
+        acc.addLoft(idx === 6 ? 'chrome' : idx === 9 ? 'black' : idx >= 3 ? 'carbon' : 'trim', strip);
+        if (idx === 7) {
+            for(let i = 0; i < 4; i++)acc.addBox('black', side * .87, .219 + i * .004, .46 + i * .102, .042, .08, .036, -.38);
+        }
+        if (idx === 9) {
+            acc.addBox('trim', side * .867, .211, -.038, .038, .05, 1.89, -.012);
+            for(let i = -3; i <= 3; i++)acc.addBox('black', side * .886, .211 + i * .003, i * .263, .01, .027, .047);
+        }
+        if (idx === 4 || idx === 5 || idx === 8) {
             const fin = [
                 0.52,
                 0.74,
@@ -677,6 +729,38 @@ export function buildSideSkirts(idx) {
 export function buildRearBumper(idx) {
     const acc = new MeshAcc();
     if (idx === 1) return [];
+    if (idx >= 6) {
+        addRearValance(acc, idx === 8 ? 'black' : 'body', .024, .207, .286, .807);
+        if (idx === 6) addRearValance(acc, 'chrome', .034, .216, .239, .808);
+        if (idx === 7) for (const sign of [
+            -1,
+            1
+        ]){
+            acc.addBox('black', sign * .273, .257, 2.505, .37, .084, .052);
+            acc.addBox('trim', sign * .273, .222, 2.52, .37, .013, .06);
+        }
+        if (idx === 8) {
+            acc.addBox('trim', 0, .235, 2.498, .75, .117, .079, .15);
+            for (const sign of [
+                -1,
+                1
+            ])acc.addBox('mRed', sign * .69, .274, 2.414, .13, .037, .09, 0, sign * .32);
+        }
+        if (idx === 9) {
+            addRearValance(acc, 'carbon', .04, .18, .225, .793);
+            for (const x of [
+                -.72,
+                -.67,
+                -.35,
+                -.29,
+                .29,
+                .35,
+                .67,
+                .72
+            ])acc.addBox('carbon', x, .23, e34RearZ(x) + .015, .022, .165, .166, -.23);
+        }
+        return acc.finish();
+    }
     if (idx === 0) {
         addRearValance(acc, 'trim', 0.014, 0.236, 0.282, 0.78);
         acc.addBox('black', 0.08, 0.256, 2.488, 0.96, 0.044, 0.036);
@@ -733,6 +817,64 @@ export function buildRearBumper(idx) {
 }
 export function buildHoodAddon(idx) {
     const acc = new MeshAcc();
+    if (idx >= 7) {
+        const vent = (x, w, z, length, h, mat)=>{
+            const rings = [
+                0,
+                .18,
+                .54,
+                1
+            ].map((t, i)=>{
+                const zz = z + t * length, half = w * (1 - .31 * t);
+                const y = (u)=>e34HoodY(u, zz);
+                const top = [
+                    .84,
+                    1,
+                    .64,
+                    .04
+                ][i] * h;
+                return [
+                    [
+                        x - half,
+                        y(x - half) - .012,
+                        zz
+                    ],
+                    [
+                        x - half * .86,
+                        y(x - half * .86) + top,
+                        zz
+                    ],
+                    [
+                        x,
+                        y(x) + top,
+                        zz
+                    ],
+                    [
+                        x + half * .86,
+                        y(x + half * .86) + top,
+                        zz
+                    ],
+                    [
+                        x + half,
+                        y(x + half) - .012,
+                        zz
+                    ]
+                ];
+            });
+            acc.addLoft(mat, rings, true);
+        };
+        if (idx === 8) {
+            vent(0, .248, -1.79, .77, .057, 'body');
+            acc.addBox('black', 0, e34HoodY(0, -1.79) + .019, -1.791, .37, .035, .014);
+        } else for (const sign of [
+            -1,
+            1
+        ]){
+            if (idx === 7) for(let i = 0; i < 5; i++)vent(sign * .278, .119, -1.69 + i * .123, .097, .031, 'carbon');
+            else vent(sign * .22, .059, -1.94, 1.01, .041, 'body');
+        }
+        return acc.finish();
+    }
     if (idx === 0 || idx === 1) return [];
     if (idx === 2) {
         for (const s of [
@@ -1174,6 +1316,24 @@ function addAirfoilBlade(acc, mat, yCenter, zCenter, halfSpan, chord, thick, aoa
 }
 export function buildSpoiler(idx) {
     const acc = new MeshAcc();
+    if (idx === 8) {
+        addAirfoilBlade(acc, 'body', 1.113, 2.29, .684, .159, .044, .09);
+        for (const sign of [
+            -1,
+            1
+        ])acc.addBox('body', sign * .578, 1.05, 2.30, .059, .118, .153, .16);
+        return acc.finish();
+    }
+    if (idx === 9) {
+        acc.addBox('carbon', 0, 1.043, 2.21, .34, .038, .195);
+        acc.addBox('body', 0, 1.16, 2.236, .112, .266, .139, .16);
+        addAirfoilBlade(acc, 'carbon', 1.286, 2.257, .756, .209, .042, .08);
+        for (const sign of [
+            -1,
+            1
+        ])acc.addBox('trim', sign * .75, 1.272, 2.285, .018, .108, .255, .07);
+        return acc.finish();
+    }
     if (idx === 0) return [];
     if (idx === 1) {
         const xs = [
@@ -1327,18 +1487,22 @@ export function buildSpoiler(idx) {
 export function buildWidebody(idx) {
     const acc = new MeshAcc();
     if (idx === 0) return [];
-    const mat = idx === 2 ? 'black' : idx === 4 ? 'carbon' : 'body';
+    const mat = idx === 6 ? 'chrome' : idx === 7 || idx === 2 ? 'black' : idx === 9 || idx === 4 ? 'carbon' : 'body';
     const flareOut = [
         0,
         0.022,
         0.036,
         0.044,
         0.050,
-        0.058
+        0.058,
+        .014,
+        .044,
+        .055,
+        .066
     ][idx] ?? 0.038;
     const rIn = 0.376;
-    const rOut = idx === 1 ? 0.415 : idx === 5 ? 0.448 : 0.432;
-    const segs = idx === 5 ? 8 : 14;
+    const rOut = idx === 6 ? .403 : idx === 8 ? .466 : idx === 9 ? .45 : idx === 1 ? 0.415 : idx === 5 ? 0.448 : 0.432;
+    const segs = idx === 8 ? 7 : idx === 5 ? 8 : 14;
     for (const s of [
         -1,
         1
@@ -1389,7 +1553,7 @@ export function buildWidebody(idx) {
                 ]);
             }
             acc.addLoft(mat, rings, true);
-            if (idx === 2) {
+            if (idx === 2 || idx === 9) {
                 for(let b = 2; b <= segs - 2; b += 2){
                     const a = -0.22 + b / segs * (Math.PI + 0.44);
                     const bx = s * (0.865 + flareOut * (0.21 + 0.72 * Math.sin(b * Math.PI / segs) ** 0.55));
@@ -1399,7 +1563,19 @@ export function buildWidebody(idx) {
                 }
             }
         }
-        if (idx >= 4) {
+        if (idx === 7) for (const z of [
+            -1.04,
+            1.76
+        ]){
+            acc.addBox('rubber', s * .803, .201, z, .207, .226, .019, .095);
+            acc.addBox('mRed', s * .803, .131, z + .009, .201, .026, .019, .095);
+        }
+        if ([
+            4,
+            5,
+            8,
+            9
+        ].includes(idx)) {
             acc.addBox('black', s * (0.825 + flareOut * 0.3), 0.34, -0.96, 0.124, 0.20, 0.09, 0, s * 0.12, 0);
         }
     }
@@ -1491,6 +1667,103 @@ export function buildRoofScoop(idx) {
         acc.addLoft(mat, rings, true);
         acc.addBox('black', cx, e34RoofY(cx, zFront) + height * 0.42, zFront + 0.005, halfW * 1.35, height * 0.62, 0.020);
     };
+    if (idx >= 6) {
+        if (idx === 8) {
+            for(let k = -3; k <= 3; k++)addScoop('carbon', k * .135, .92, .236, .026, .062);
+            addRearVisor('black');
+        } else {
+            for (const z of [
+                .156,
+                1.003
+            ]){
+                for (const sign of [
+                    -1,
+                    1
+                ])acc.addBox('black', sign * .496, 1.413, z, .074, .104, .114);
+                acc.addBox('trim', 0, 1.466, z, 1.176, .034, .062);
+            }
+            if (idx === 7) {
+                for (const x of [
+                    -.5,
+                    -.25,
+                    0,
+                    .25,
+                    .5
+                ])acc.addBox('black', x, 1.49, .58, .036, .032, 1.25);
+                for (const sign of [
+                    -1,
+                    1
+                ]){
+                    acc.addBox('chrome', sign * .5, 1.584, .58, .026, .024, 1.25);
+                    for (const z of [
+                        -.035,
+                        .58,
+                        1.195
+                    ])acc.addBox('black', sign * .5, 1.54, z, .024, .107, .024);
+                    acc.addBox('chrome', 0, 1.584, .58 + sign * .613, 1, .024, .024);
+                }
+            }
+            if (idx === 9) {
+                for (const sign of [
+                    -1,
+                    1
+                ]){
+                    const x = sign * .247;
+                    for (const mat of [
+                        'mRed',
+                        'trim'
+                    ]){
+                        const y = mat === 'mRed' ? 1.49 : 1.51;
+                        const rings = [
+                            -.445,
+                            -.355,
+                            -.26,
+                            1.435,
+                            1.55
+                        ].map((z, i)=>{
+                            const h = y + [
+                                .069,
+                                .014,
+                                0,
+                                0,
+                                .014
+                            ][i], w = i === 0 ? .036 : .055;
+                            return [
+                                [
+                                    x - w,
+                                    h,
+                                    z
+                                ],
+                                [
+                                    x + w,
+                                    h,
+                                    z
+                                ],
+                                [
+                                    x + w,
+                                    h + .016,
+                                    z
+                                ],
+                                [
+                                    x - w,
+                                    h + .016,
+                                    z
+                                ]
+                            ];
+                        });
+                        acc.addLoft(mat, rings, true);
+                    }
+                    for (const z of [
+                        .15,
+                        .42,
+                        .78,
+                        1.01
+                    ])acc.addBox('black', x, 1.52, z, .122, .076, .07);
+                }
+            }
+        }
+        return acc.finish();
+    }
     if (idx === 1) {
         addRearVisor('black');
     } else if (idx === 2) {
@@ -1546,7 +1819,7 @@ export function buildRoofScoop(idx) {
 export function buildGrilleAddon(idx) {
     const acc = new MeshAcc();
     if (idx === 0) return [];
-    const frameMat = idx === 3 ? 'carbon' : idx === 4 ? 'gold' : 'black';
+    const frameMat = idx === 6 ? 'body' : idx === 9 ? 'mRed' : idx === 8 ? 'chrome' : idx === 3 ? 'carbon' : idx === 4 ? 'gold' : 'black';
     for (const s of [
         -1,
         1
@@ -1556,6 +1829,15 @@ export function buildGrilleAddon(idx) {
         acc.addBox(frameMat, cx, 0.512, -2.218, 0.152, 0.016, 0.018);
         acc.addBox(frameMat, cx - 0.078, 0.595, -2.218, 0.015, 0.175, 0.018);
         acc.addBox(frameMat, cx + 0.078, 0.595, -2.218, 0.015, 0.175, 0.018);
+    }
+    if (idx >= 6) for (const sign of [
+        -1,
+        1
+    ]){
+        const x = .102 * sign;
+        acc.addBox('black', x, .595, -2.218, .143, .153, .014);
+        if (idx === 7) for(let k = -2; k <= 2; k++)acc.addBox('chrome', x, .595 + k * .031, -2.228, .145, .009, .01);
+        else for(let k = -2; k <= 2; k++)acc.addBox(idx === 8 ? 'chrome' : idx === 6 ? 'trim' : 'carbon', x + k * .027, .595, -2.228, .01, .151, .012);
     }
     if (idx === 2) {
         acc.addBox('mSky', 0.062, 0.595, -2.222, 0.014, 0.148, 0.016);
@@ -1624,6 +1906,19 @@ export function buildExhaust(idx) {
         acc.addTubeZ(mat, x, y, z0, z1, r, r, 16, pitch, yaw, true, true);
         acc.addTubeZ('black', x, y, z1 - 0.012, z1 + 0.004, r * 0.76, r * 0.76, 14, pitch, yaw, true, true);
     };
+    if (idx >= 7) {
+        if (idx === 7) addTip(-.50, .232, 2.31, 2.589, .068, 'chrome');
+        if (idx === 8) for (const sign of [
+            -1,
+            1
+        ])addTip(sign * .535, .231, 2.31, 2.58, .052, 'chrome');
+        if (idx === 9) for (const x of [
+            -.104,
+            0,
+            .104
+        ])addTip(x, .226, 2.31, 2.603, x === 0 ? .055 : .043, 'titanium');
+        return acc.finish();
+    }
     if (idx === 0) {
         for(let k = 0; k < 2; k++)addTip(-0.55 + k * 0.088, 0.242, 2.34, 2.515, 0.036, 'chrome');
     } else if (idx === 1) {
@@ -1895,6 +2190,19 @@ export function buildRimStyle(styleIdx, sideSign) {
             const a = k / 5 * Math.PI * 2;
             acc.addBox('chrome', sideSign * (hubX + 0.002), Math.sin(a) * 0.044, Math.cos(a) * 0.044, 0.014, 0.011, 0.011);
         }
+    }
+    if (styleIdx === 8 || styleIdx === 9) {
+        const paired = styleIdx === 9;
+        const count = paired ? 7 : 4;
+        for(let k = 0; k < count; k++){
+            const angle = (k + .5) * Math.PI * 2 / count;
+            if (paired) for (const sign of [
+                -1,
+                1
+            ])addSculptedSpoke(acc, 'rimFace', sideSign, angle, .056, .218, .065, .096, .016, .014, .023, .015, sign * .009, sign * .043);
+            else addSculptedSpoke(acc, 'rimFace', sideSign, angle, .054, .217, .065, .092, .061, .089, .032, .022);
+        }
+        return acc.finish();
     }
     if (styleIdx === 0) {
         for(let p = 0; p < 5; p++){
