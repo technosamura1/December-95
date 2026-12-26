@@ -28,7 +28,25 @@ const assert = require('node:assert/strict');
           title:box('#shopTitle').bottom,bar:bar.top,visible:bar.bottom<=panel.top+1||bar.right<=panel.left+1};
       });
       console.log(view,width,height,JSON.stringify(rect));
-      await page.screenshot({path:'screenshots/'+view+'.jpg',quality:85});
+      // Let the garage camera settle and the first frame render after a resize.
+      await page.waitForTimeout(1050);
+      const shot=await page.screenshot({path:'screenshots/'+view+'.jpg',quality:89});
+      const contrast=await page.evaluate(async b64=>{
+        const bitmap=await createImageBitmap(await (await fetch('data:image/jpeg;base64,'+b64)).blob());
+        const canvas=document.createElement('canvas');
+        canvas.width=80;canvas.height=48;
+        const ctx=canvas.getContext('2d');
+        const area=document.querySelector('#turntable').getBoundingClientRect();
+        ctx.drawImage(bitmap,area.left,area.top+area.height*.28,area.width,area.height*.44,0,0,80,48);
+        const pixels=ctx.getImageData(0,0,80,48).data;
+        let lo=255,hi=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const peak=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+          lo=Math.min(lo,peak);hi=Math.max(hi,peak);
+        }
+        return hi-lo;
+      },shot.toString('base64'));
+      assert.ok(contrast>40,view+' garage scene missing');
       assert.ok(rect.list>60&&rect.exit<=height+1&&rect.overflow<3&&rect.visible&&rect.title<rect.bar);
     };
     await layout(891,412,'builds');
@@ -48,6 +66,13 @@ const assert = require('node:assert/strict');
     await tap('[data-tab=stance]');
     await layout(740,360,'stance');
     await layout(1366,768,'large');
+    await tap('[data-tab=wheels]');
+    await tap('[aria-label="Диаметр вперёд"]');
+    await layout(891,412,'wheel');
+    await tap('[data-cam=rear]');
+    await layout(891,412,'rear');
+    await tap('[data-cam=front]');
+    await layout(891,412,'front');
     await tap('#leave');
     await page.waitForSelector('#shop[hidden]',{state:'attached'});
     await tap('#pause');
