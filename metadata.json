@@ -1,0 +1,6 @@
+{
+  "name": "DECEMBER '95 · Северный тракт",
+  "description": "Зимний атмосферный автосимулятор 1995 года: BMW 525i E34 на заснеженном Северном тракте с современными PBR-шейдерами, реалистичной физикой зимнего вождения, сменой погоды и трафиком.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
