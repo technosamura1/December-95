@@ -4219,7 +4219,7 @@ function makePropTex(){
  for(let i=0;i<38;i++){let x=rng()*1024,w=6+rng()*20,gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'rgba(24,28,36,.22)');gr.addColorStop(.5,'rgba(24,28,36,.03)');gr.addColorStop(1,'rgba(24,28,36,.24)');g.fillStyle=gr;g.fillRect(x,0,w,1024)}
  g.restore();
  let tx=new Ci(c);tx.wrapS=tx.wrapT=Cs;tx.anisotropy=8;return tx;
-}function to(i,t,e,n,s=!1){let r=1/0,o;for(let h of On){let u=(h.x-i)**2+(h.z-t)**2;h.y>4&&u<r&&(o=h,r=u)}if(!o||r>150)return;let a=Math.atan2(t-o.z,i-o.x),l=Math.min(12,e*Math.sqrt(r)/3.9);zt.save(),zt.translate(i,t),zt.rotate(a);let c=zt.createLinearGradient(0,0,l,0);c.addColorStop(0,"rgba(6,12,26,.62)"),c.addColorStop(1,"rgba(8,15,30,0)"),zt.fillStyle=c,zt.beginPath(),zt.moveTo(0,-.13);for(let h of[-1,1])for(let u=0;u<16;u++){let f=(h===-1?u:16-u)/16;zt.lineTo(f*l,s?h*(u%2?.67:1)*(1-f*.7)*n*1.22:h*n)}zt.fill(),zt.restore()}var me=new ci,an=new Ge(32,1,.35,150);me.background=new ee(1714242);var ax=(()=>{let c=Gf(16);c.fillStyle="#505866";c.fillRect(0,0,16,16);return new Ci(c.canvas)})(),flatNor=(()=>{let c=Gf(8);c.fillStyle="#8080ff";c.fillRect(0,0,8,8);let tx=new Ci(c.canvas);tx.wrapS=tx.wrapT=Cs;return tx})(),re={flakeSize:{value:1.2},velvet:{value:0},glare:{value:0},siren:{value:new Me(0,-100,0,0)},beacon:{value:new Me(0,-100,0,0)},cabinFog:{value:0},grime:{value:0},camView:{value:0},sunset:{value:1},salute:{value:new N()},night:{value:new Me(0,0,0,0)},expressPos:{value:new Me(0,0,0,0)},dimensions:{value:new Float32Array([2.13,2.13,2.13])},wiping:{value:0},blink:{value:new Me(0,0,0,0)},frost:{value:new Me(0,0,0,0)},glassDmg:{value:new Me(0,0,0,0)},highBeam:{value:0},winter:{value:new Me(.5,.15,0,.4)},tailLight:{value:1},driftWind:{value:new bt(0,0)},flurry:{value:0},snowFall:{value:0},wreck:{value:0},rotation:{value:new Qt},bodyY:{value:.63},headSides:{value:new bt(1,1)},highway:{value:0},retro:{value:0},head:{value:1},traffic:{value:Array.from({length:3},()=>new Me(500,500,0,-1))},panels:{value:new Float32Array(192).fill(1)},road:{value:ax},noiseTex:{value:Wf()},asphaltTex:{value:makeAsphaltTex()},asphaltNor:{value:flatNor},snowTex:{value:makeSnowTex()},snowNor:{value:flatNor},facadeTex:{value:makeFacadeTex()},propTex:{value:makePropTex()},woodTex:{value:makePropTex()},metalTex:{value:makePropTex()},cliffTex:{value:makePropTex()},car:{value:new Me},lights:{value:Array.from({length:9},()=>new Me(0,-80,0,0))},brake:{value:0},clock:{value:0},scale:{value:1},neonColor:{value:new Me(0,0,0,0)},paintMeta:{value:new Me(0,1,0,0)},bodyFrost:{value:0},reverseLight:{value:0},rotorHeat:{value:0}};
+}function to(i,t,e,n,s=!1){let r=1/0,o;for(let h of On){let u=(h.x-i)**2+(h.z-t)**2;h.y>4&&u<r&&(o=h,r=u)}if(!o||r>150)return;let a=Math.atan2(t-o.z,i-o.x),l=Math.min(12,e*Math.sqrt(r)/3.9);zt.save(),zt.translate(i,t),zt.rotate(a);let c=zt.createLinearGradient(0,0,l,0);c.addColorStop(0,"rgba(6,12,26,.62)"),c.addColorStop(1,"rgba(8,15,30,0)"),zt.fillStyle=c,zt.beginPath(),zt.moveTo(0,-.13);for(let h of[-1,1])for(let u=0;u<16;u++){let f=(h===-1?u:16-u)/16;zt.lineTo(f*l,s?h*(u%2?.67:1)*(1-f*.7)*n*1.22:h*n)}zt.fill(),zt.restore()}var me=new ci,an=new Ge(32,1,.35,150);me.background=new ee(1714242);var ax=(()=>{let c=Gf(16);c.fillStyle="#505866";c.fillRect(0,0,16,16);return new Ci(c.canvas)})(),flatNor=(()=>{let c=Gf(8);c.fillStyle="#8080ff";c.fillRect(0,0,8,8);let tx=new Ci(c.canvas);tx.wrapS=tx.wrapT=Cs;return tx})(),re={flakeSize:{value:1.2},velvet:{value:0},glare:{value:0},siren:{value:new Me(0,-100,0,0)},beacon:{value:new Me(0,-100,0,0)},cabinFog:{value:0},grime:{value:0},studioView:{value:0},camView:{value:0},sunset:{value:1},salute:{value:new N()},night:{value:new Me(0,0,0,0)},expressPos:{value:new Me(0,0,0,0)},dimensions:{value:new Float32Array([2.13,2.13,2.13])},wiping:{value:0},blink:{value:new Me(0,0,0,0)},frost:{value:new Me(0,0,0,0)},glassDmg:{value:new Me(0,0,0,0)},highBeam:{value:0},winter:{value:new Me(.5,.15,0,.4)},tailLight:{value:1},driftWind:{value:new bt(0,0)},flurry:{value:0},snowFall:{value:0},wreck:{value:0},rotation:{value:new Qt},bodyY:{value:.63},headSides:{value:new bt(1,1)},highway:{value:0},retro:{value:0},head:{value:1},traffic:{value:Array.from({length:3},()=>new Me(500,500,0,-1))},panels:{value:new Float32Array(192).fill(1)},road:{value:ax},noiseTex:{value:Wf()},asphaltTex:{value:makeAsphaltTex()},asphaltNor:{value:flatNor},snowTex:{value:makeSnowTex()},snowNor:{value:flatNor},facadeTex:{value:makeFacadeTex()},propTex:{value:makePropTex()},woodTex:{value:makePropTex()},metalTex:{value:makePropTex()},cliffTex:{value:makePropTex()},car:{value:new Me},lights:{value:Array.from({length:9},()=>new Me(0,-80,0,0))},brake:{value:0},clock:{value:0},scale:{value:1},neonColor:{value:new Me(0,0,0,0)},paintMeta:{value:new Me(0,1,0,0)},bodyFrost:{value:0},reverseLight:{value:0},rotorHeat:{value:0}};
 window.__D95_DESTRUCT_STATS__=window.__D95_DESTRUCT_STATS__||{smashedProps:0,smashedTraffic:0,bmwDents:0,detachedPanels:0,stockTexturesReady:false,trafficGlbReady:false,trafficLoadedCount:0};
 const d95TrafficMounts=[];
 const d95TrafficAssetsByKey={};
@@ -4277,7 +4277,7 @@ if(window.__D95_WORLD_ASSETS__){
 }
 var qf=`
 uniform vec4 car,lights[9],siren,beacon;uniform float cabinFog,grime;
-uniform mat3 rotation;uniform float velvet,camView,sunset;uniform vec3 salute;uniform vec4 night,expressPos,blink,frost,glassDmg;uniform float highBeam,wiping;uniform float bodyY,flurry; uniform vec4 winter;uniform vec2 headSides;uniform float brake,head,retro,tailLight,bodyFrost,reverseLight,rotorHeat;uniform vec4 traffic[3]; uniform float dimensions[3]; uniform vec4 neonColor,paintMeta;
+uniform mat3 rotation;uniform float velvet,camView,sunset,studioView;uniform vec3 salute;uniform vec4 night,expressPos,blink,frost,glassDmg;uniform float highBeam,wiping;uniform float bodyY,flurry; uniform vec4 winter;uniform vec2 headSides;uniform float brake,head,retro,tailLight,bodyFrost,reverseLight,rotorHeat;uniform vec4 traffic[3]; uniform float dimensions[3]; uniform vec4 neonColor,paintMeta;
 vec3 beams(vec3 p){
  vec2 d=p.xz-car.xy;
  vec3 local=rotation*vec3(d.x,p.y-bodyY,d.y);
@@ -8702,6 +8702,13 @@ function makeE34GlbMat(opts){
     vec3 envCol=mix(vec3(.028,.040,.068),vec3(.26,.36,.52),skyGrad);
     envCol+=vec3(.38,.48,.66)*horizBand*(.56+.42*sin(R.x*4.4+R.z*3.1));
     envCol+=vec3(.44,.32,.18)*lampStreak*.44;
+    if(studioView>.5){
+     cold=vec3(.124,.132,.154)+max(0.,N.y)*vec3(.092,.092,.096);
+     direct*=vec3(.96,.78,.68);
+     float strip=1.-smoothstep(.025,.105,abs(R.y-.34-.095*R.x));
+     float edge=1.-smoothstep(.015,.085,abs(R.y+.16));
+     envCol=envCol*vec3(1.15,.94,.78)+vec3(.93,.86,.78)*strip+vec3(.28,.34,.43)*edge;
+    }
     if(highway>.5&&sunset>.01){
      float sAmt=sunset*(1.-night.x);
      envCol=mix(envCol,vec3(.72,.20,.14)*(.62+.68*horizBand),sAmt*.76);
@@ -8821,6 +8828,7 @@ function makeE34GlbMat(opts){
      float dGgx=e34GGX(N,V,keyL,dRough);
      vec3 detTex=mix(texCol.rgb,steelCol,bareMetal*.45);
      vec3 detailRgb=detTex*(cold*1.48+direct*1.18)+envCol*dF*mix(.08,.52,max(metalW,msk.b))+vec3(.92,.96,1.)*dGgx*mix(.05,.40,max(metalW,msk.b));
+     if(studioView>.5)paintedRgb+=envCol*.082*(1.-isMatte*.75);
      rgb=mix(detailRgb,paintedRgb,paintW);
      // Progressive winter slush & road-salt snow frosting on lower rockers, wheel arches & rear bumper
      if(uRole<.5&&bodyFrost>.01){
@@ -8941,6 +8949,13 @@ function makeAeroPbrMat(mode,colorHex,rough,metal){
     float lampStreak=exp(-pow((R.y-.22)*8.2,2.))*(.5+.5*sin(R.x*7.4+R.z*6.4));
     vec3 envCol=mix(vec3(.028,.040,.068),vec3(.26,.36,.52),smoothstep(-.14,.62,R.y));
     envCol+=vec3(.38,.48,.66)*horizBand*(.56+.42*sin(R.x*4.4+R.z*3.1))+vec3(.44,.32,.18)*lampStreak*.44;
+    if(studioView>.5){
+     cold=vec3(.124,.132,.154)+max(0.,N.y)*vec3(.092,.092,.096);
+     direct*=vec3(.96,.78,.68);
+     float strip=1.-smoothstep(.025,.105,abs(R.y-.34-.095*R.x));
+     float edge=1.-smoothstep(.015,.085,abs(R.y+.16));
+     envCol=envCol*vec3(1.15,.94,.78)+vec3(.93,.86,.78)*strip+vec3(.28,.34,.43)*edge;
+    }
     if(highway>.5&&sunset>.01){
      float sAmt=sunset*(1.-night.x);
      envCol=mix(envCol,vec3(.72,.20,.14)*(.62+.68*horizBand),sAmt*.76);
@@ -11599,7 +11614,7 @@ function Zd(i,t,syncSound){
  function g(){
   original={...l};activeTab="builds";focusZ=goalZ=0;
   savedSunset=re.sunset.value;savedCam=re.camView.value;
-  re.sunset.value=0;re.camView.value=1;
+  re.sunset.value=0;re.camView.value=1;re.studioView.value=1;
   It("shop").hidden=!1,document.body.classList.add("servicing");
   s.add(t.mesh);
   setCamPreset("photo");
@@ -11617,7 +11632,7 @@ function Zd(i,t,syncSound){
   re.lights.value.forEach((v,x)=>v.set(...(studioLights[x]||[0,-100,0,0])));
  }
  function p(){
-  closeLids();re.sunset.value=savedSunset;re.camView.value=savedCam;
+  closeLids();re.studioView.value=0;re.sunset.value=savedSunset;re.camView.value=savedCam;
   It("shop").hidden=!0,document.body.classList.remove("servicing");
   me.add(t.mesh);
  }
