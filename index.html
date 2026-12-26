@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><title>DECEMBER '95 · Холодный асфальт · 2.2</title>
+<html lang="ru"><head><meta charset="utf-8"><title>DECEMBER '95 · Живой открытый мир · 2.6</title>
 <meta name="description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
-<meta property="og:title" content="DECEMBER '95 · Холодный асфальт · 2.2" />
+<meta property="og:title" content="DECEMBER '95 · Живой открытый мир · 2.6" />
 <meta property="og:description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
 <meta property="og:type" content="website" />
 
@@ -2851,6 +2851,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <nav class="aaa-nav" aria-label="Меню паузы">
    <button id="go"><span>Продолжить</span><small>Esc</small></button>
    <button id="quickRepair" hidden><span>Быстрый ремонт</span><small id="quickRepairStat"></small></button>
+   <button id="regionMap" hidden><span>Карта области</span><small>N</small></button>
    <button id="toShop"><span>Гараж</span><small>G</small></button>
    <button id="photoMenu"><span>Фоторежим</span><small>K</small></button>
    <button id="graphics"><span>Настройки</span><small>›</small></button>
@@ -2875,6 +2876,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </footer>
 </section>
 </div>
+<style>
+#visitPlace,#regionPanel{font:15px/1.35 var(--px-font,monospace);letter-spacing:0}
+#visitPlace{position:fixed;top:max(18%,64px);left:50%;transform:translateX(-50%);z-index:16;max-width:90vw;min-height:44px;background:#192838;color:#ffdd9b;border:2px solid #ca9753;white-space:nowrap;pointer-events:auto;padding:10px 15px}
+body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) #visitPlace{display:none!important}
+#regionPanel{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:auto;background:#070e1cce;padding:12px;color:#172e42;text-align:left;touch-action:pan-y}
+#regionPanel *{box-sizing:border-box}
+#regionPanel article{width:min(510px,96vw);max-height:92dvh;background:#ebdfbf;color:#183748;border:5px solid #fcf0d4;outline:2px solid #644431;box-shadow:0 12px 50px #010817bb;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#regionPanel header{background:#173449;color:#eee4cb;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;position:sticky;top:0;z-index:1}
+#regionPanel h2{font:inherit;font-size:17px;margin:0;color:inherit;text-shadow:none;letter-spacing:.02em}
+#regionPanel button{display:block;width:100%;margin:5px 0 0;padding:11px 9px;border:1px solid #183446;border-radius:0;font:inherit;color:#ffe9b8;background:#18384b;min-height:42px;text-shadow:none;box-shadow:none;touch-action:manipulation;white-space:normal;height:auto;line-height:1.28}
+#regionPanel button:active{background:#854029}
+#regionPanel #regionBack{width:42px;color:#ffe6ad;font-size:26px;margin:0;padding:0;border-color:#ad9c78}
+#regionContents{padding:10px 14px 14px}
+#regionContents #guideNote{font-weight:500}#regionContents p{font:600 14px/1.38 system-ui,sans-serif;color:#2d4144;margin:6px 0 10px}
+#regionContents b{display:block;font:inherit;color:#8f3722;margin:5px 0}
+#regionContents svg{display:block;width:100%;height:clamp(118px,25vh,192px);background:repeating-linear-gradient(90deg,#314a5410 0 1px,transparent 1px 22px),repeating-linear-gradient(#314a5410 0 1px,transparent 1px 22px);border-block:1px solid #aba68b}
+#regionContents .townLine{display:flex;gap:8px;align-items:center;justify-content:space-between;font:600 13px/1.3 system-ui,sans-serif;border-bottom:1px solid #4f534438;padding:6px 0}
+#regionContents .townLine span:last-child{text-align:right;font-weight:450}
+@media(max-height:490px){#regionPanel header{padding:3px 9px}#regionContents{padding:6px 12px}#regionPanel article{max-height:94dvh}}
+@media(max-height:520px) and (min-width:540px){
+ #sheet .aaa-nav{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+ #sheet .aaa-nav button{min-height:37px!important;height:39px!important;padding:5px 9px!important;font-size:12px!important}
+ #sheet .aaa-rail{width:min(540px,94vw);gap:9px!important}
+ #regionPanel article{width:min(600px,96vw)}
+}
+</style>
+<button id="visitPlace"  hidden></button>
+<section id="regionPanel" role="dialog" aria-modal="true" aria-labelledby="regionTitle" hidden>
+<article><header><h2 id="regionTitle">Карта области</h2><button id="regionBack" aria-label="Закрыть">×</button></header><div id="regionContents"></div></article>
+</section>
+
 <section id="townMap" hidden>
 <canvas id="atlas" width="1644" height="1968" aria-label="Карта западного Мурино"></canvas>
 <div id="legend"><div class="eyebrow">DECEMBER ’95 &nbsp; / &nbsp; 2026</div>
@@ -2917,6 +2949,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </aside></div>
 <div id="loader"><div style="text-align:center"><h1>DECEMBER '95</h1><div id="loadErr" style="margin-top:16px;font:400 14px/1.45 'Departure Mono',monospace;color:#ffb04a;max-width:88vw;word-break:break-word;opacity:.92">PIXEL ART EDITION · загрузка...</div></div></div>
 <script>(function(){var el=document.getElementById("loadErr");function show(m){if(el){el.style.color="#ff6b4a";el.textContent="Ошибка: "+m;}}window.addEventListener("error",function(e){show((e.message||"Script error")+(e.lineno?" (стр. "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||String(e.reason));});})();</script>
-<script type="module" src="./src/main.js?v=9614cd50c7dd"></script>
+<script type="module" src="./src/main.js?v=30ff576c5d85"></script>
 </body>
 </html>
