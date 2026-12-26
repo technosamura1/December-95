@@ -1,0 +1,54 @@
+name: Check W140 stock candidates
+on:
+  push:
+    branches: [w140-assets]
+permissions: {}
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Find licensed assets
+        run: |
+          mkdir stock
+          python - <<'PY'
+          import urllib.request as u,json,gzip,pathlib,re
+          def read(url):
+            with u.urlopen(u.Request(url,headers={'User-Agent':'December95AssetReview/1.0'}),timeout=30) as f: return f.read()
+          def get(url):
+            data=read(url)
+            return json.loads(gzip.decompress(data) if data.startswith(b'\x1f\x8b') else data)
+          base='https://huggingface.co/datasets/allenai/objaverse/resolve/main/'
+          try: paths=get(base+'object-paths.json.gz')
+          except Exception as e: print(e);paths={}
+          ids=set('14421bfde896413d9708dc82951a67ed 5aa79c5c1b674f359e71921ef3999f64 e40ca8111054437cb13caa47bfc7c06b af2ac000e6164b7abce4730f06a2fcae'.split())
+          for term in ['w140','s600','monoblock wheel']:
+            try:
+              for m in get('https://api.sketchfab.com/v3/search?type=models&downloadable=true&count=24&q='+term.replace(' ','%20'))['results']:
+                if not re.match('[a-f0-9]{32}$',m['uid']): continue
+                ids.add(m['uid'])
+                print('model',m['name'][:65],m['uid'],m['vertexCount'],m['license']['slug'],m['publishedAt'][:10])
+            except Exception as e: print(e)
+          print('Paths',len(paths))
+          for uid in sorted(ids):
+            if uid not in paths:continue
+            try:
+              loc=paths[uid]
+              m=get(base+'metadata/'+loc.split('/')[-2]+'.json.gz')[uid]
+              print('Available',loc,m['name'],m.get('license'),m.get('description','')[:200])
+              if m['license'] not in ('by','cc0','by-sa'):continue
+              if not re.fullmatch('glbs/[0-9-]+/[a-f0-9]+.glb',loc):continue
+              pathlib.Path('stock/'+uid+'.glb').write_bytes(read(base+loc))
+              pathlib.Path('stock/'+uid+'.json').write_text(json.dumps(m))
+            except Exception as e: print(e)
+          for tex in ['leather_red_02','wood_table_001','metal_plate_03']:
+            try:
+              url=f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{tex}/{tex}_diff_1k.jpg'
+              pathlib.Path('stock/'+tex+'.jpg').write_bytes(read(url))
+            except Exception as e: print(tex,e)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensed-stock
+          path: stock
+          retention-days: 1
