@@ -19,6 +19,7 @@ const assert = require('node:assert/strict');
       if(speed===46){
         await tap("#pause");await tap("#toShop");await tap('[data-vehicle="1"]');await tap("#leave");
         await page.waitForFunction(()=>window.__D95_DEBUG__.car.tune.vehicle===1);
+        assert.equal(await page.evaluate(()=>window.__D95_W140_STATUS__?.stock),true);
       }
       const before=await page.evaluate(([model,speed])=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(), car=d.car,other=road.drivers[0];
