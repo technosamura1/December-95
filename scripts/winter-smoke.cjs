@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
           if(info.kind!==type||type==='rest'&&p.random(i*1039+570+61151)>=.58)continue;
           const s=i*120+({works:12,town:27,rest:77,forest:25})[type];
           c.reset(p.lane(s,type==='rest'?info.stopSide:1),road.originS-s,Math.atan(p.slope(s)));
-          c.vz=-6;
+          c.vz=-6;c.ignitionOff=false;c.rpm=1200;document.getElementById('notice').hidden=true;
           return d.uniforms.clock.value;
         }
         throw Error('missing '+type)

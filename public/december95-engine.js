@@ -5877,7 +5877,8 @@ function pd(seed){
    maxGen++;
    buildChunk(maxGen);
   }
-  if(chunks.size>28){for(const k of chunks.keys()){if(k<i-10){chunks.delete(k);segCache.delete(k)}}}
+  // Keep the small route records (including actual fork choices) for a return trip.
+  // Meshes are streamed separately. The segment spline cache is capped in segment().
   return chunks.get(i);
  }
  ensure(4);
@@ -11741,7 +11742,7 @@ function Zd(i,t,syncSound){
 
  // Sync car tune with normalized NFSU2 state
  let l=i.tune;
- const originals=new Map();
+ const originals=new Map(),residueByVehicle=new Map();
 
  // Camera rig with smooth exponential damping & NFSU2 angles (default = exact 3/4 photo hero shot!)
  let h=2.42,hTarget=2.42,pitch=.165,pitchTarget=.165,zoom=.82,zoomTarget=.82,targetY=.58,targetYGoal=.58;
@@ -11980,13 +11981,17 @@ function Zd(i,t,syncSound){
   if(vehicle===l.vehicle)return;
   const saved=Sh(vehicle===1?"tuneW140":"tune",{});
   const next=TUNE.normalizeTuneState({...saved,vehicle});
+  if(i.liveState)residueByVehicle.set(l.vehicle,{salt:i.liveState.salt,bodyFrost:i.liveState.bodyFrost});
   t.select(vehicle);
   Object.assign(l,next);
   if(!originals.has(vehicle))originals.set(vehicle,{...l});
   original=originals.get(vehicle);
   TABS=tabsForCar();
   i.repair();i.crash=null;i.gear=1;i.nosActive=false;
-  i.liveState=null;closeLids();
+  i.liveState=null;
+  const residue=residueByVehicle.get(vehicle);
+  if(residue&&ensureLive())Object.assign(i.liveState,residue);
+  closeLids();
   if(i.outOfFuel)i.ignitionOff=true;
   Dl("activeVehicle",{id:vehicle});
   activeTab="body";setCamPreset("photo");renderParts();syncUI();
@@ -12758,7 +12763,7 @@ if(_t=t.wear,It("condition").hidden=t.wear<.01,t.wear>=.01&&(It("condition").tex
   if(captionTime>=1.85)It("mode").textContent='';
  }
  const snow=atmosphere(Mt,a?a.weather(t.z):.27,re.clock.value);
- t.snowLoad=$t(snow*(Vn.snowAmt??100)*.01,0,2);
+ t.snowLoad=$t(snow*(Vn.snowAmt??100)*.01,0,2)*(1-re.night.value.x);
  re.burial.value+=Mt*t.snowLoad*(.84+re.winter.value.y*1.9);
  const wSt=atmosphere.state;
  t.obcWeather=wSt.label;
@@ -12773,7 +12778,7 @@ if(_t=t.wear,It("condition").hidden=t.wear<.01,t.wear>=.01&&(It("condition").tex
   const liveRes=LIVE.stepE34LiveEffects(t.liveState,{
    dt:Mt,rpm:t.rpm||0,speed:t.speed||0,gas:t.gas||0,brake:t.brake||0,handbrake:t.hand||0,
    slip:Math.abs(t.slip||0),gear:t.gear||1,reverse:!!t.rev,running,
-   surface:t.surface||'asphalt',snowIntensity:Math.min(1,snow),inGarage:false,
+   surface:t.surface||'asphalt',snowIntensity:Math.min(1,t.snowLoad),inGarage:false,
    engineStage:t.tune?.engine||0,
    turboStage:t.tune?.turbo||0,exhaustStage:t.tune?.exhaust||0,nosActive:!!t.nosActive
   });
