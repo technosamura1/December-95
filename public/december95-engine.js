@@ -5686,8 +5686,42 @@ function ph(i){let t=new Re,{box:e,wheel:n,finish:s}=Sl(),r=[0x5c2320,0x1f364c,0
 // Северный тракт. Coordinates are in metres, positive station numbers lead north.
 function pd(seed){
  const chunks=new Map(),segCache=new Map();
+ // Named towns form a directed ring with a second, cross-country connection.
+ // Store the leg on the chunk, never in the preview cursor. A fork can be re-entered.
+ const cities=[
+  {name:'Невск',quarter:'Московский проспект',sites:['market','wash'],roads:['field','forest'],accent:0xb45b43},
+  {name:'Ладожск',quarter:'Старый порт',sites:['yard','wheels'],roads:['bridge','village'],accent:0x267481},
+  {name:'Рудный',quarter:'Заводская слобода',sites:['power','yard'],roads:['works','bend'],accent:0x9d5033},
+  {name:'Сосновск',quarter:'Еловая аллея',sites:['wash','body'],roads:['forest','bend'],accent:0x416456},
+  {name:'Приморск',quarter:'Вокзальная площадь',sites:['market','power'],roads:['village','field'],accent:0x475786}
+ ];
+ const sites={market:'Авторынок',wash:'Автомойка',yard:'Разборка',wheels:'Шиномонтаж',power:'Моторная СТО',body:'Кузовная СТО',barn:'Старая машина'};
+ const finds=[
+  ['Дом лесника','За зелёной калиткой','А 095 АА'],
+  ['Лодочная станция','Рядом с лодкой на берегу','Р 078 МР'],
+  ['Старая котельная','У кирпичной трубы','К 333 ТТ'],
+  ['Пионерлагерь','Под аркой со звездой','С 007 СС'],
+  ['Забытый полустанок','У старого семафора','В 555 ОР']
+ ];
+ function routeStep(i,prev){
+  if(!i)return {city:0,to:0,phase:0,span:20,site:'',find:-1};
+  const old=prev.route;
+  const phase=(old.phase+1)%old.span;
+  const city=phase===0?old.to:old.city;
+  const to=prev.fork?(prev.fork.chosen<0?prev.fork.leftCity:prev.fork.rightCity):old.to;
+  const span=phase===0?19+Math.floor(hash(i+139,curBranchSeed)*3):old.span;
+  const secret=phase>=10&&phase<=12&&phase===10+Math.floor(hash(i-phase+771,seed)*3);
+  const site=phase===2||phase===3?cities[city].sites[phase-2]:secret?'barn':'';
+  return {city,to,phase,span,site,find:secret?to:-1};
+ }
+ function visit(info,station,x){
+  const u=station-info.i*120,side=info.stopSide,d=(x-info.anchorStart)*side;
+  if(!info.route?.site||u<35||u>80||d<8.5||d>17.15)return null;
+  return {site:info.route.site,city:info.route.city,find:info.route.find,
+    x:info.anchorStart+side*12.2,side};
+ }
  let maxGen=-1,minGen=0;
- let curMacro=0,curRemain=1,curAnchor=0,curBranchSeed=seed|0,chunksSinceFork=0,chunksSinceStop=0,chunksSinceRest=0,chunksSinceGorge=0,pendingReserveStop=false;
+ let curMacro=0,curRemain=1,curAnchor=0,curBranchSeed=seed|0,chunksSinceRest=0,chunksSinceGorge=0;
  let curBlockFirst=0,curBlockLen=1,curBlockKind='rest',curBlockLabel='Стоянка · Север';
  function hash(id,s=curBranchSeed){
   let a=(id|0)^(s|0);
@@ -5744,22 +5778,6 @@ function pd(seed){
  }
 
  function pickNextBlock(i,bSeed,prevKind){
-  if(pendingReserveStop && chunksSinceStop>=2){
-   pendingReserveStop=false;
-   return {kind:'stop',len:1};
-  }
-  if(i===0)return {kind:'rest',len:1};
-  if(i===1){
-   const r0=hash(101,bSeed);
-   const startLen=startTheme==='gorge'?2:(startTheme==='field'||startTheme==='forest')?2+(r0<.55?1:0):2;
-   return {kind:startTheme,len:startLen};
-  }
-  if(chunksSinceFork>=7 && !['rail','express','tunnel','bridge','gorge','rest'].includes(prevKind)){
-   return {kind:'fork',len:1};
-  }
-  if(chunksSinceStop>=10 && !['fork','tunnel','bridge','gorge','rest'].includes(prevKind)){
-   return {kind:'stop',len:1};
-  }
   if(chunksSinceRest>=8 && !['fork','stop','tunnel','bridge','gorge'].includes(prevKind) && hash(i*61+313,bSeed)<.42){
    return {kind:'rest',len:1};
   }
@@ -5773,7 +5791,7 @@ function pd(seed){
   else if(kind==='forest'&&r>.91)kind='tunnel';
   else if(kind==='field'&&r<.10)kind='rail';
   else if(kind==='field'&&r>.92)kind='express';
-  else if(kind==='works'&&r<.24)kind='stop';
+  else if(kind==='town')kind='village';
   let len=kind==='gorge'?(r<.6?2:1):kind==='town'?(r<.35?2:1):kind==='works'?1:kind==='forest'?2+(r<.65?1:0):kind==='field'?2+(r<.6?1:0):kind==='bend'?2:kind==='express'?2:kind==='village'?1:1;
   return {kind,len};
  }
@@ -5787,11 +5805,18 @@ function pd(seed){
     anchorStart:0,anchorEnd:0,prevKind:backKind,nextKind:'rest',branchSeed:bSeed,surface:makeSurface(i,backKind,bSeed),fork:null,quiet:backKind==='forest'||backKind==='field'};
    chunks.set(i,info);return info;
   }
+  const route=routeStep(i,prev),phase=route.phase,city=cities[route.city];
+  const forced=route.site?'rest':phase===1?'town':phase===4?['town','works','works','village','town'][route.city]:
+   phase===5?'fork':phase===6?cities[route.to].roads[prev.fork.chosen<0?0:1]:
+   phase%7===0?'stop':null;
   if(i===0){
    curBlockKind='rest';curBlockLen=1;curBlockFirst=0;curRemain=1;
    curMacro=Math.max(0,macroOrder.indexOf(startTheme));
    curBlockLabel=startRestLabels[startTheme]||names.rest[0];
-   curAnchor=0;chunksSinceFork=0;chunksSinceStop=0;chunksSinceRest=0;chunksSinceGorge=startTheme==='gorge'?0:2;
+   curAnchor=0;chunksSinceRest=0;chunksSinceGorge=startTheme==='gorge'?0:2;
+  }else if(forced){
+   curBlockFirst=i;curBlockLen=curRemain=1;curBlockKind=forced;
+   curBlockLabel=phase===1?city.name:phase===4?city.quarter:route.site==='barn'?'':route.site?city.name+' · '+sites[route.site]:pick(names[forced]||names.forest,i*17,curBranchSeed);
   }else if(curRemain<=0){
    const prevKind=prev?prev.kind:'rest';
    const nxt=pickNextBlock(i,curBranchSeed,prevKind);
@@ -5803,8 +5828,6 @@ function pd(seed){
   const part=curBlockLen-curRemain;
   curRemain--;
   const kind=curBlockKind;
-  if(kind==='fork')chunksSinceFork=0; else chunksSinceFork++;
-  if(kind==='stop')chunksSinceStop=0; else chunksSinceStop++;
   if(kind==='rest')chunksSinceRest=0; else chunksSinceRest++;
   if(kind==='gorge')chunksSinceGorge=0; else chunksSinceGorge++;
 
@@ -5817,19 +5840,14 @@ function pd(seed){
   let aEnd=aStart;
   let fork=null;
   if(kind==='fork'){
-   const options=[
-    ['field','forest'],['gorge','field'],['forest','bend'],['field','bend'],['gorge','forest'],['field','village'],['forest','town'],['field','works']
-   ];
-   const pair=options[Math.floor(hash(i*97+13,curBranchSeed)*options.length)];
-   const flip=hash(i*97+17,curBranchSeed)<.5;
-   const leftDest=flip?pair[1]:pair[0],rightDest=flip?pair[0]:pair[1];
+   const leftCity=(route.city+1)%cities.length,rightCity=(route.city+2)%cities.length;
+   const leftDest=cities[leftCity].roads[0],rightDest=cities[rightCity].roads[1];
    const leftSeed=(curBranchSeed*1664525+1013904223+(i*37+1))|0;
    const rightSeed=(curBranchSeed*22695477+1+(i*73+2))|0;
    const defSide=aStart>26?-1:aStart<-26?1:(hash(i*19+5,curBranchSeed)<.5?-1:1);
    fork={
-    leftDest,rightDest,
-    leftLabel:destLabels[leftDest]||'ЛЕСНАЯ ТРАССА',
-    rightLabel:destLabels[rightDest]||'ГОРОД',
+    leftDest,rightDest,leftCity,rightCity,
+    leftLabel:cities[leftCity].name.toUpperCase(),rightLabel:cities[rightCity].name.toUpperCase(),
     leftSeed,rightSeed,
     chosen:defSide,committed:false,announced:false
    };
@@ -5848,12 +5866,12 @@ function pd(seed){
    kind==='village'?64:0;
   const cross=['town','works','village'].includes(kind)&&part===0&&hash(i*29+11,curBranchSeed)<.42;
   const busStop=['town','village','works'].includes(kind)&&!cross&&hash(i*37+88,curBranchSeed)<.22;
-  const stopSide=hash(i*1039+1+61151,curBranchSeed)<.65?-1:1;
+  const stopSide=route.site&&route.site!=='barn'?((route.city+phase)%2===0?-1:1):hash(i*1039+1+61151,curBranchSeed)<.65?-1:1;
   const quiet=(kind==='forest'||kind==='field'||kind==='bend')&&lampStep===0;
 
   const restTheme=i===0?startTheme:(prev?prev.kind:'forest');
   const info={
-   i,kind,label:curBlockLabel,first:curBlockFirst,part,len:curBlockLen,
+   i,kind,route,label:curBlockLabel,first:curBlockFirst,part,len:curBlockLen,
    roadHalf,lampStep,cross,busStop,stopSide,quiet,theme:restTheme,
    anchorStart:aStart,anchorEnd:aEnd,
    prevKind:prev?prev.kind:'town',nextKind:kind,
@@ -5898,57 +5916,19 @@ function pd(seed){
   for(let j=i+1;j<=maxGen;j++){chunks.delete(j);segCache.delete(j)}
   segCache.delete(i);
   maxGen=i;
-  const dest=side<0?info.fork.leftDest:info.fork.rightDest;
   curBranchSeed=side<0?info.fork.leftSeed:info.fork.rightSeed;
-  const idxM=macroOrder.indexOf(dest);
-  curMacro=idxM>=0?idxM:3;
-  curBlockKind=dest;
-  curBlockLen=dest==='town'||dest==='forest'||dest==='bend'||dest==='gorge'?2:1;
-  curBlockFirst=i+1;
-  curRemain=curBlockLen;
-  curBlockLabel=pick(names[dest]||names.forest,(i+1)*71+53,curBranchSeed);
-  curAnchor=info.anchorEnd;
+  curMacro=(side<0?info.fork.leftCity:info.fork.rightCity)*3;
+  curRemain=0;curAnchor=info.anchorEnd;
+  chunksSinceRest=2;chunksSinceGorge=5;
   ensure(i+5);
   return changed;
  }
 
- function ensureGasStationAhead(fromIdx){
-  pendingReserveStop=true;
-  for(let j=fromIdx+1;j<=fromIdx+7;j++){
-   if(ensure(j).kind==='stop'){pendingReserveStop=false;return j}
-  }
-  let target=fromIdx+3;
-  if(ensure(target).kind==='fork')target++;
-  const prev=ensure(target-1);
-  for(let j=target;j<=maxGen;j++){chunks.delete(j);segCache.delete(j)}
-  maxGen=target-1;
-  curBlockKind='stop';curBlockLen=1;curBlockFirst=target;curRemain=1;
-  curBlockLabel=pick(names.stop,target*71+53,curBranchSeed);
-  prev.nextKind='stop';
-  curAnchor=prev.anchorEnd;
-  chunksSinceStop=10;
-  pendingReserveStop=false;
-  ensure(target+4);
-  return target;
- }
-
+ // Fixed fuel stops at leg offsets 0, 7 and 14 survive fork regeneration.
  function findNearestStop(fromIdx){
-  for(let j=fromIdx;j<=fromIdx+6;j++){
-   if(j>=0&&ensure(j).kind==='stop')return j;
-  }
-  let target=fromIdx+2;
-  if(ensure(target).kind==='fork')target++;
-  const prev=ensure(target-1);
-  for(let j=target;j<=maxGen;j++){chunks.delete(j);segCache.delete(j)}
-  maxGen=target-1;
-  curBlockKind='stop';curBlockLen=1;curBlockFirst=target;curRemain=1;
-  curBlockLabel=pick(names.stop,target*71+53,curBranchSeed);
-  prev.nextKind='stop';
-  curAnchor=prev.anchorEnd;
-  chunksSinceStop=10;
-  ensure(target+3);
-  return target;
+  for(let j=Math.max(0,fromIdx);;j++)if(ensure(j).kind==='stop')return j;
  }
+ function ensureGasStationAhead(fromIdx){return findNearestStop(fromIdx+1)}
 
  function forkBranchX(i,v,side){
   const info=ensure(i),a=info.anchorStart;
@@ -6102,7 +6082,7 @@ function pd(seed){
  }
 
  return{
-  random,area,district,center,slope,stretch,lane,ice,grip,surfaceInfo,roadHalf,
+  random,area,district,center,slope,stretch,lane,ice,grip,surfaceInfo,roadHalf,cities,sites,finds,visit,
   forkBranchX,commitFork,ensureGasStationAhead,findNearestStop,
   elevation,height:(x,s)=>elevation((x-center(s))/stretch(s),s),weather
  };
@@ -6297,6 +6277,166 @@ function winterDetails(M,root){
    const cx=x(at,off),y=path.elevation(off,start+at),a=-Math.atan(path.slope(start+at));
    $n(cx,y+.08,-at,1.18,.32+choice(k+2)*.49,3.8+choice(k)*1.32,snow,a)
   }
+ }
+ // Each forecourt uses the same clear approach and collision boundaries as a rest area.
+ if(type==='rest'&&place.route?.site){
+  const {site,city,find}=place.route,side=place.stopSide,town=path.cities[city];
+  const sx=d=>baseX+side*d,shade=town.accent,hidden=site==='barn';
+  function hit(X,z,w,h){
+   rails.push({x:X,local:z,w,h,s:0,c:1,bound:Math.hypot(w,h)+1,side,solid:true});
+  }
+  function parked(d,at,paint,dead=false,lift=0){
+   const X=sx(d),Z=-at;
+   te(X,Z,0);
+   Q(0,.63+lift,0,1.9,.61,4.52,paint);
+   Q(0,1.14+lift,-.21,1.73,.54,2.44,0x162239);
+   Q(0,1.45+lift,-.23,1.76,.12,2.36,dead?snow:paint);
+   for(const k of [-1,1]){
+    Q(k*.87,1.15+lift,-.39,.068,.59,.14,paint);
+    Q(k*.66,.74+lift,2.28,.49,.19,.06,dead?0x5b2626:0x9d3021);
+    Q(k*.67,.74+lift,-2.28,.48,.21,.06,0xabb7bb);
+    Q(0,.42+lift,k*2.28,1.92,.17,.13,metal);
+    for(const z of [-1.4,1.39])Q(k*.91,.34+lift,z,.23,.62,.68,0x181a24);
+   }
+   Q(0,.69+lift,2.29,.49,.14,.08,0xbcbcaa);
+   if(dead){
+    Q(0,1.03+lift,1.71,1.89,.2,1.09,snow);
+    Q(0,.99+lift,-1.84,1.8,.17,.89,snow);
+    $n(-.58,.22,1.08,1.1,.42,1.45,snow);
+   }
+   te();if(!lift)hit(X,Z,1,2.36);
+  }
+  if(hidden){
+   // An unsigned track with a gap in the berm and two compressed tire ruts.
+   for(let k of [-1,1])for(let n=0;n<18;n++){
+    const u=n/18,v=(n+1)/18;
+    const dx=u=>sx(5+7*Math.sin(Math.PI*u)+k*.76);
+    ie(dx(u),.049,-16-80*u,dx(v),.049,-16-80*v,.16,0x818c9a);
+   }
+   for(let n=0;n<22;n++){
+    const at=5+n*5;
+    fir(at,-side*(11+choice(300+n)*11),6+choice(404+n)*7);
+    if(at<30||at>86)fir(at,side*(21+choice(570+n)*6),6+choice(610+n)*5);
+   }
+   for(let at=32;at<=80;at+=6)$n(sx(7.5),.18,-at,.71,.46,2.94,snow);
+   const X=sx(23),Z=-60;
+   Q(X,1.81,Z,6,3.8,11,0x4c3b39);
+   Q(X,3.89,Z,6.42,.37,11.58,snow);
+   Q(sx(19.98),1.39,Z,.13,2.78,4.2,0x222736);
+   Q(sx(19.88),2.15,Z+4,.14,.87,1.25,0xffac55,0,1);
+   lamp(sx(18.9),2.41,Z+4,.85);light(sx(19.68),2.14,Z+4,0xffa254,3,.78);
+   parked(16.6,58,[0x485a49,0x9e5d39,0x5d3940,0x486778,0xb6ab83][find],true);
+   if(find===0)for(let k=0;k<8;k++)Q(sx(18),.94,-47+k*.4,.11,1.84,.36,0x296153);
+   if(find===1){
+    $n(sx(17),.52,-49,1.29,.79,3.21,0x923f28);
+    $n(sx(17),.79,-49,1.08,.61,3.03,snow);
+   }
+   if(find===2){De(X,6,-64,.97,12,0x874936);De(X,11.7,-64,1,.41,snow)}
+   if(find===3){
+    for(const z of [-43,-49])De(sx(17),1.8,z,.12,3.6,metal);
+    Q(sx(17),3.58,-46,.33,.41,6.3,0x8c3326);
+    sign('★   МИР',sx(17),3.92,-42.75,3.33,.94,0,true,'#7b261c');
+   }
+   if(find===4){
+    De(sx(17),2.31,-49,.12,4.62,metal);
+    Q(sx(17),4,-49,.72,1.41,.4,0x23252b);
+    Q(sx(17),4.3,-48.75,.34,.33,.13,0xff3021,0,1);
+    light(sx(17),4.3,-48.65,0xee2812,2,.86);
+   }
+   return;
+  }
+  pad(sx(12.15),-57,14.4,86);
+  const title=path.sites[site].toUpperCase(),warm=0xffbe6a;
+  const neon=site==='wash'?0x84e7ee:site==='yard'?0xff8a47:warm;
+  // Building fronts, shop windows and signs face incoming drivers.
+  for(let n=0;n<3;n++){
+   const h=7+choice(330+n)*8,z=-17-39*n,X=sx(-17);
+   Q(X,h*.5,z,10,h,28,city===2?0x76504a:0x9195a2,0,9);
+   Q(X,h+.16,z,10.6,.39,28.6,snow);
+   for(let k=-4;k<=4;k++)for(let r=0;r<3;r++){
+    const lit=choice(n*59+k*3+r+695)>.55;
+    Q(sx(-11.92),1.95+r*2.26,z+k*2.73,.16,1.29,1.63,lit?warm:0x283244,0,lit?1:0);
+   }
+   Q(sx(-11.36),3.26,z,1.46,.18,7.36,shade);
+   lamp(sx(-10.68),3.2,z,1.07);
+  }
+  for(const z of [-20,-90]){
+   De(sx(18.55),2.66,z,.09,5.32,metal);
+   Q(sx(17.6),5.41,z,2.12,.14,.43,metal);
+   Q(sx(16.71),5.31,z,.46,.12,.43,neon,0,1);
+   light(sx(16.7),5.27,z,neon,6.8,1.16);lamp(sx(16.7),5.1,z,1.58);
+  }
+  Q(sx(23.65),2.35,-54,8.15,4.7,36,0x676875);
+  Q(sx(23.65),4.86,-54,8.66,.35,36.5,snow);
+  Q(sx(19.47),3.83,-54,.25,.79,36.2,shade);
+  for(let n=0;n<5;n++){
+   const z=-40-n*7.1;
+   Q(sx(19.47),1.66,z,.3,3.31,5.42,0x2d3747);
+   for(let k=-1;k<=1;k++)Q(sx(19.24),2.38,z+1.6*k,.18,.81,1.48,n%2?neon:0x4d6370,0,n%2);
+  }
+  sign(title,sx(23.55),3.28,-35.92,7.51,1.26,0,true,'#6b3122','#ffe8a6');
+  for(const d of [8.9,13.3])De(sx(d),2.59,-28,.078,5.18,metal);
+  Q(sx(11.1),4.71,-28,6.47,1.31,.24,shade);
+  Q(sx(11.1),5.47,-28,6.79,.21,.39,snow);
+  sign(title,sx(11.1),4.69,-27.84,6.32,1.2,0,true,site==='wash'?'#155365':'#543130','#fff0ba');
+  for(const z of [-38,-75])for(const d of [9,15])Q(sx(d),.081,z,.12,.024,6.9,0xdbc485);
+  lamp(sx(15.7),3.4,-59,1.84);light(sx(16),3.06,-59,neon,6.2,1.08);
+  if(site==='market'||site==='yard'){
+   const dead=site==='yard';
+   for(let j=0;j<5;j++){
+    const at=36+j*10;
+    parked(17.6,at,[0x8b2931,0x384051,0x35694c,0xa99876,0xcac6bd][j],dead);
+    if(dead&&j%2)parked(17.6,at,0x743c26,true,1.55);
+    if(!dead){
+     De(sx(16.1),.83,-at,.042,1.66,metal);
+     Q(sx(16.1),1.46,-at,.78,.51,.08,0xf5df9e);
+    }
+   }
+   if(!dead)for(let k=0;k<29;k++){
+    const z=-34-k*1.72,y=4.2-.86*Math.abs(Math.sin(k*.22));
+    Q(sx(16.2),y,z,.21,.24,.25,k%2?0xffca60:0xd05631,0,1);
+   }
+  }else{
+   // Open, drive-through gantries. No roof above the interaction zone.
+   for(const z of [-39,-76]){
+    for(const d of [8.3,16.3]){
+     Q(sx(d),2.16,z,.42,4.32,.56,shade);hit(sx(d),z,.23,.29);
+     Q(sx(d),2.12,z+.31,.22,3.53,.1,neon,0,1);
+     if(site==='wash')De(sx(d+(d<10?.48:-.48)),1.44,z,.41,2.65,0x267698);
+    }
+    Q(sx(12.3),4.37,z,8.51,.35,.64,shade);
+    Q(sx(12.3),4.16,z,7.64,.11,.21,neon,0,1);
+    lamp(sx(12),4.08,z,1.61);
+   }
+   for(let n=0;n<5;n++){
+    const Z=-48-n*4;
+    if(site==='wheels')for(let k=0;k<4;k++)De(sx(18),k*.31+.16,Z,.53,.28,0x151825);
+    else if(site==='wash')Q(sx(12.26),.086,Z,6.42,.02,.58,metal);
+    else Q(sx(18),.55,Z,1.09,1.1,1.55,site==='body'?0x854531:0x385779);
+   }
+  }
+  // Recognisable skyline for each town.
+  const X=sx(23.5),Z=-83;
+  if(city===0){
+   Q(X,6,Z,4.1,12,4.1,0xac8c6c);Q(X,12.12,Z,4.64,.34,4.64,snow);
+   Q(X,9.23,Z+2.1,2.84,2.84,.13,0xffd685,0,1);
+   Q(X,9.7,Z+2.22,.13,1.17,.08,wood);Q(X+.37,9.22,Z+2.22,.84,.12,.08,wood);
+  }else if(city===1){
+   for(const dz of [-3,3])ie(X,0,Z+dz,X,10,Z,.5,shade);
+   ie(X,10,Z,sx(12),15,Z,.46,0xba6831);
+   ie(sx(12),15,Z,sx(12),7,Z,.05,metal);
+   Q(sx(12),7,Z,.55,.72,.44,0xff8525);
+  }else if(city===2){
+   for(let j=0;j<8;j++)De(X,1.18+2.36*j,Z,1.51-.09*j,2.38,j%2?snow:0x8b3225);
+   M.chimneys.push([X,18.9,Z,1.35]);
+  }else if(city===3){
+   for(let n=0;n<9;n++)fir(78+4*n,side*(21+choice(n)*4),8+choice(440+n)*5);
+  }else{
+   for(let j=0;j<5;j++)De(X,1.2+j*2.4,Z,2.27-j*.26,2.41,j%2?0xb13c2a:snow);
+   De(X,12.64,Z,1.16,1.3,0xffc767);De(X,13.64,Z,1.43,.68,metal);
+   light(X,12.6,Z,0xffbf55,12,1.64);
+  }
+  return;
  }
  if(type==='rest'){
   const side=place.stopSide,th=place.theme||'forest';
@@ -7541,7 +7681,7 @@ if(_||(!isFork&&litStart<litEnd&&!["tunnel","bridge","gorge"].includes(d))){
 }
 if(!isFork&&!["tunnel","bridge","gorge","rail"].includes(d)){
  const signU=(i&1)?76:34;
- if(!(info.cross&&Math.abs(signU-60)<14)&&!((d==="stop"||d==="rest")&&info.stopSide===1)){
+ if(!info.route?.site&&!(info.cross&&Math.abs(signU-60)<14)&&!((d==="stop"||d==="rest")&&info.stopSide===1)){
   const sOff=t.roadHalf(n+signU)+3.25;
   d95AddHighwaySign(e,f(signU,sOff),-signU,-Math.atan(t.slope(n+signU)),i,d);
  }
@@ -7575,7 +7715,7 @@ const destructibles=[];
    }
   }
  }
- if(d==="stop"||d==="rest"){
+ if(d==="stop"||d==="rest"&&!info.route?.site){
   const sS=info.stopSide;
   // Smashable cones, barrels & wooden crates right alongside the service/fuel apron & highway exit!
   for(let F of[14,22,30,66,74,84,96]){
@@ -8138,7 +8278,7 @@ if(!node)for(const tile of e.values())if(tile.rail&&Math.abs(tile.rail.state.sta
 if(node)node.update(p,x,v,s);
 const index=Math.floor(x/120),local=x-index*120,info=t.district(index),district=info.kind;
 
-if(district==='fork'&&info.fork&&local>=24&&local<=116){
+if(district==='fork'&&info.fork&&local>=24&&local<=116&&(p.vz<0||!info.fork.committed)){
  const offX=p.x-info.anchorStart;
  if(Math.abs(offX)>.65){
   const side=offX<0?-1:1;
@@ -12392,9 +12532,152 @@ function newYearDrive(){
 }
 
 function Lx(){const __d95SwGl=(()=>{try{const c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl"),d=g&&g.getExtension("WEBGL_debug_renderer_info");const r=d?String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)||""):"";g&&g.getExtension("WEBGL_lose_context")?.loseContext();return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(r)}catch{return false}})();window.__D95_SW_GL__=__d95SwGl;const assist=driveAssist(),atmosphere=winterFronts();window._d95ControlsReady=false;window._d95PhotoActive=false;let i=new dl({canvas:It("view"),antialias:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),t=new ml(Kr.x,Kr.z,Kr.angle),e=new Ll;let n=()=>{},s={clear(){},step(){},draw(){}},r=new Re;r.visible=!1;me.add(r);let o=Qf(),a=null,l;let c=()=>[],h=Id(t.tune.vehicle),u=qd(),f=()=>{},d=new Set,m=!1,_=!1,g=!1,p=!1,S=0,v=0,x=0,T=!1,A=0;d95WorldEmit=u.emitKdm;try{x=+localStorage.getItem("dec95murino")||0}catch{}let E=Array.from({length:46},(B,$)=>zn[Math.floor(($+1)*(zn.length-1)/46)]),L={turn:0,brake:0,hand:!1,gas:0},b,M,D=0,V,U,F=0,G=performance.now(),q=gd(i,Vn),K=0,X=!1,lt=!0,dt=!1,_t=0,savedBay=null,Ot=Jd(t,h,q,I);function Yt(){}
-function P(bay){if(window._d95PhotoActive)window._d95ClosePhoto?.();m=!1;k(!1);const mn=It("menu");if(mn)mn.hidden=!0;controls.show(false);window._d95ResetOne?.();h.clearDebris();savedBay=bay?{x:bay.x,z:bay.z,side:bay.side}:null;X=!0,d.clear(),e.volume(!0),lt=!1,document.querySelectorAll("#touch .active").forEach(B=>B.classList.remove("active")),t.vx=t.vz=t.speed=t.yaw=t.gas=t.brake=t.spin=0;Ot.open()}
-function I(){Ot.close(),X=!1,d.clear();const outPose=savedBay?{x:savedBay.x-savedBay.side*1.8,z:savedBay.z+9.4,angle:-savedBay.side*.32}:(a?a.recover(t.z):{x:t.x,z:t.z,angle:t.angle});yt(outPose);t.glassGrime=0;re.grime.value=0;G=performance.now(),_t=t.wear,K=t.damage.mounts.filter(B=>B>=1).length,e.volume(!1),ot("Выезд из придорожного автосервиса",1.8)}
-function O(){if(!a||X||window._d95PhotoActive)return;const bay=a.serviceBay(t.z);if(!bay){lt=!0;dt=!1;return}const bx=Math.abs(t.x-bay.x),bz=t.z-bay.z;!lt&&(bx>5.2||bz>8.8)&&(lt=!0);if(bx<4.5&&bz>2.6&&bz<12.5&&lt&&!dt){ot("АВТОСЕРВИС 24Ч · Заезжайте в бокс",2.8);dt=!0}if(bx>7.2||bz>15)dt=!1;if(lt&&bx<2.65&&bz<2.6&&bz>-2.9)P(bay)}
+// Region guide and forecourt actions share the game's pause and garage states.
+const regionLog=Sh('region26',{});
+let regionFocus=null,returnToPause=false;
+function logRegion(key){
+ if(regionLog[key])return;
+ regionLog[key]=true;Dl('region26',regionLog);
+}
+function visitNow(){
+ if(!a||X||t.crash||t.disabled||t.speed>.8||window._d95PhotoActive)return null;
+ return a.path.visit(a.place(t.z),a.originS-t.z,t.x);
+}
+function updateRegion(info){
+ const prompt=It('visitPlace'),path=a?.path;
+ const r=info?.route;
+ if(r&&r.phase>=1&&r.phase<=4)logRegion('city'+r.city);
+ if(info?.fork){
+  const u=a.originS-t.z-info.i*120;
+  if(u<43&&!info.fork.hint){
+   info.fork.hint=true;ot('← '+info.fork.leftLabel+'     '+info.fork.rightLabel+' →',2.45)
+  }
+ }
+ const visit=r?.site&&!m&&!controls.open?visitNow():null;
+ prompt.hidden=!visit;
+ if(visit){
+  prompt.textContent=visit.site==='barn'?'Осмотреть машину':path.sites[visit.site]+'  ›';
+ }
+}
+function closeRegion(){
+ It('regionPanel').hidden=true;regionFocus=null;
+ j(returnToPause);
+}
+function openRegion(local){
+ if(!a||X||window._d95PhotoActive)return;
+ const at=local?visitNow():null;
+ if(local&&!at)return;
+ const road=a.path,info=a.place(t.z),r=info.route||{phase:0,city:0,to:0,span:20};
+ returnToPause=m;
+ j(true);It('menu').hidden=true;
+ regionFocus=at;
+ const panel=It('regionPanel'),body=It('regionContents'),title=It('regionTitle');
+ panel.hidden=false;body.replaceChildren();panel.querySelector('article').scrollTop=0;
+ function add(tag,txt){const el=document.createElement(tag);el.textContent=txt;body.append(el);return el}
+ function row(title,note){
+  const el=add('div','');el.className='townLine';
+  for(const name of [title,note]){const cell=document.createElement('span');cell.textContent=name;el.append(cell)}
+ }
+ function button(txt,action){const el=add('button',txt);el.onclick=action;return el}
+ function finish(msg){
+  returnToPause=false;closeRegion();ot(msg,2.4);
+ }
+ function garage(tab,car,part){
+  if(!regionFocus)return;
+  const bay={x:at.x,z:t.z,side:at.side,local:true};
+  It('regionPanel').hidden=true;regionFocus=null;
+  P(bay);
+  if(car!==undefined)It('vehiclePicker').querySelector('[data-vehicle="'+car+'"]').click();
+  if(part){Object.assign(t.tune,part);t.revision++}
+  It('tuneTabs').querySelector('[data-tab="'+tab+'"]').click();
+ }
+ function plate(n){
+  const number=road.finds[n][2];
+  button('Установить номер  '+number,()=>{
+   t.tune.plateNum=number;t.tune.plateReg='78';t.revision++;
+   Dl(t.tune.vehicle===1?'tuneW140':'tune',t.tune);
+   finish('Установлен номер '+number+' · 78');
+  });
+ }
+ if(at){
+  const site=at.site;
+  title.textContent=site==='barn'?road.finds[at.find][0]:road.sites[site]+' · '+road.cities[at.city].name;
+  if(site==='market'){
+   add('b','Машины на площадке');
+   add('p','Выбери машину для осмотра в гараже. У каждой сохраняются свои настройки.');
+   button('BMW E34',()=>garage('body',0));
+   button('Mercedes-Benz S600',()=>garage('body',1));
+  }else if(site==='wash'){
+   add('b','Ручная мойка');
+   const grime=Math.max(t.glassGrime||0,(t.liveState?.bodyFrost||0)+(t.liveState?.salt||0));
+   add('p',grime>.01?'Смоем наледь, дорожную соль и грязь со стекла.':'Кузов чистый. Можно ополоснуть стекло.');
+   button('Вымыть машину',()=>{window._d95WashCar();finish('Кузов и стёкла чистые')});
+  }else if(site==='yard'){
+   const merc=t.tune.vehicle===1;
+   const catalog=merc?window.__D95_TUNE__.W140_TABS:window.__D95_TUNE__.TUNE_TABS;
+   add('b','Детали с машин-доноров');
+   add('p','Примерь деталь в гараже. Вернуть прежнюю можно кнопкой отмены.');
+   for(const [key,tab,n] of [['rims','wheels',at.city===1?7:4],['grille','body',at.city===1?2:8]]){
+    const part=catalog.flatMap(x=>x.items||[]).find(x=>x.key===key);
+    button(part.label+' · '+part.values[n],()=>garage(tab,undefined,{[key]:n}));
+   }
+  }else if(site==='barn'){
+   const seen=regionLog['find'+at.find];
+   logRegion('find'+at.find);
+   add('b',seen?'Здесь ты уже был':'Находка · '+road.finds[at.find][2]);
+   add('p',['Под брезентом у дровника стоит зелёная «шестёрка». На заднем стекле следы старой наклейки.','В рыжей машине у воды лежит карта глубин. Номер уцелел под снегом.','На бордовом кузове осела сажа. В бардачке остался пропуск в ночную смену.','На сиденье голубого седана — выцветший вымпел последней смены.','У старого семафора занесло снегом бежевый седан. На панели лежит расписание электричек.'][at.find]);
+   add('p','Номер сохранён в разделе находок на карте области.');
+   plate(at.find);
+  }else{
+   const tasks={wheels:['wheels','Диски, резина и тормоза','Подобрать колёса'],power:['perf','Моторы и трансмиссия','Настроить двигатель'],body:['body','Бамперы, капоты и обвесы','Подобрать кузовные детали']};
+   const [tab,txt,label]=tasks[site];
+   add('b',txt);
+   if(site==='power')add('p',Math.round(t.performance.hp)+' л. с. · '+Math.round(t.performance.topSpeedKmh)+' км/ч');
+   if(site==='wheels')add('p',t.damage.flat.some(Boolean)?'Есть прокол. В гараже доступен ремонт.':'Давление в норме. Для льда подойдут шипы.');
+   if(site==='body')add('p','Состояние кузова · '+Math.round((1-t.wear)*100)+'%');
+   button(label,()=>garage(tab));
+   if(site==='wheels')button('Настроить подвеску',()=>garage('stance'));
+   if(site==='body')button('Выбрать краску',()=>garage('paint'));
+  }
+  button('В путь',()=>finish('Счастливого пути'));
+  return;
+ }
+ title.textContent='Северный тракт · 1995';
+ const {cities,sites,finds}=road;
+ const from=r.city,travel=r.phase>5,u=a.originS-t.z;
+ const nextCity=travel?r.to:from,base=info.i-r.phase;
+ const left=(nextCity+1)%5,right=(nextCity+2)%5;
+ const dist=Math.max(0,Math.round((base+(travel?r.span+1:5))*120-u));
+ add('b',travel?cities[from].name+' → '+cities[r.to].name+' · '+dist+' м':cities[from].name+' · до развилки '+dist+' м');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 360 184');svg.setAttribute('aria-label','Схема дорог области');
+ const points=[[180,28],[293,78],[247,151],[104,151],[63,78]];
+ const link=(i,j,c,width,dash='')=>'<path d="M'+points[i]+' L'+points[j]+'" stroke="'+c+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+ let drawing='<path d="M0 104 Q80 68 156 112 T360 97" fill="none" stroke="#88acb5" stroke-width="9"/>';
+ for(let k=0;k<5;k++)drawing+=link(k,(k+1)%5,'#546153',2)+link(k,(k+2)%5,'#8e8d75',1.8,'4 4');
+ drawing+=travel?link(from,nextCity,'#a13023',4):link(from,left,'#a13023',4)+link(from,right,'#a13023',4,'6 3');
+ for(let k=0;k<5;k++){
+  const [x,y]=points[k];
+  drawing+='<circle cx="'+x+'" cy="'+y+'" r="6" stroke="#223949" stroke-width="2" fill="'+(k===nextCity?'#ad3624':regionLog['city'+k]?'#e7a54c':'#f9edcb')+'"/><text x="'+x+'" y="'+(y+(k===2||k===3?21:-12))+'" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#192e39">'+cities[k].name+'</text>';
+ }
+ svg.innerHTML=drawing;body.append(svg);
+ add('p',(travel?'Из города '+cities[nextCity].name+' дальше по указателям':'Выбери полосу на развилке')+'  ·  ← '+cities[left].name+'   /   '+cities[right].name+' →');
+ for(let k=0;k<5;k++)row((regionLog['city'+k]?'✓ ':'')+cities[k].name,cities[k].sites.map(s=>sites[s]).join(' · '));
+ add('p','Сверни к вывеске, остановись на площадке и нажми на название места.');
+ const found=finds.map((_,k)=>k).filter(k=>regionLog['find'+k]);
+ add('b','Находки · '+found.length+' из 5');
+ if(travel&&!regionLog['find'+r.to])add('p',finds[r.to][0]+'. '+finds[r.to][1]+'. Ищи съезд без вывески между заправками.');
+ else if(found.length<5)add('p','За городом ищи засыпанную колею, которая уходит в сторону от трассы.');
+ for(const k of found)plate(k);
+ button(returnToPause?'В меню паузы':'В путь',closeRegion);
+}
+It('regionBack').onclick=closeRegion;
+It('regionMap').onclick=()=>openRegion(false);
+It('visitPlace').onclick=()=>openRegion(true);
+
+function P(bay){It("visitPlace").hidden=true;if(window._d95PhotoActive)window._d95ClosePhoto?.();m=!1;k(!1);const mn=It("menu");if(mn)mn.hidden=!0;controls.show(false);window._d95ResetOne?.();h.clearDebris();savedBay=bay?{x:bay.x,z:bay.z,side:bay.side,local:!!bay.local}:null;X=!0,d.clear(),e.volume(!0),lt=!1,document.querySelectorAll("#touch .active").forEach(B=>B.classList.remove("active")),t.vx=t.vz=t.speed=t.yaw=t.gas=t.brake=t.spin=0;Ot.open()}
+function I(){Ot.close(),X=!1,d.clear();const outPose=savedBay?.local?{x:savedBay.x,z:savedBay.z,angle:0}:savedBay?{x:savedBay.x-savedBay.side*1.8,z:savedBay.z+9.4,angle:-savedBay.side*.32}:(a?a.recover(t.z):{x:t.x,z:t.z,angle:t.angle});yt(outPose);t.glassGrime=0;re.grime.value=0;G=performance.now(),_t=t.wear,K=t.damage.mounts.filter(B=>B>=1).length,e.volume(!1),ot(savedBay?.local?"Снова в путь":"Выезд из придорожного автосервиса",1.8)}
+function O(){if(!a||X||window._d95PhotoActive){It("visitPlace").hidden=true;return}const bay=a.serviceBay(t.z);if(!bay){lt=!0;dt=!1;return}const bx=Math.abs(t.x-bay.x),bz=t.z-bay.z;!lt&&(bx>5.2||bz>8.8)&&(lt=!0);if(bx<4.5&&bz>2.6&&bz<12.5&&lt&&!dt){ot("АВТОСЕРВИС 24Ч · Заезжайте в бокс",2.8);dt=!0}if(bx>7.2||bz>15)dt=!1;if(lt&&bx<2.65&&bz<2.6&&bz>-2.9)P(bay)}
 function k(B){
  const st=It('settings'),sh=It('sheet');
  if(st)st.hidden=!B;if(sh)sh.hidden=B;
@@ -12498,6 +12781,8 @@ let St=range*Math.cos(U),Zt=a?.754+cinematic*.13*(a.rail?.direction||1):Rl;an.po
   if(X&&B)return;
   k(!1);
   const tm=It('townMap');if(tm)tm.hidden=!0;
+  if(!It('regionPanel').hidden){It('regionPanel').hidden=true;regionFocus=null}
+  It('visitPlace').hidden=true;It('regionMap').hidden=!a;
   m=!!B;d.clear();e.volume(m);
   const qr=It('quickRepair');if(qr)qr.hidden=!(a&&(t.wear>0||t.disabled||t.crash));
   const qrs=It('quickRepairStat');if(qrs)qrs.textContent=t.disabled?'Не на ходу':Math.round(100*(1-t.wear))+'%';
@@ -12521,6 +12806,11 @@ function tt(B){p=B,S=0,v=0,T=!1,B?(yt(zn[0]),ot("\u0413\u0430\u0437 \u2014 \u044
 It("cleanView").onclick=()=>ft("KeyU");
 It("view").addEventListener("pointerdown",()=>{if(document.body.classList.contains("clean"))cleanView(false)});
 function ft(B){
+ if(!It("regionPanel").hidden){if(B==="Escape"||B==="KeyB")closeRegion();return}
+ if(!window._d95PhotoActive&&!X&&a&&It("settings").hidden){
+  if(B==="KeyB"){openRegion(false);return}
+  if(!m&&B==="Enter"&&!It("visitPlace").hidden){openRegion(true);return}
+ }
  if(window._d95PhotoActive){B==="Escape"&&window._d95ClosePhoto?.();return}
  if(!m&&!X&&It("townMap").hidden){
   if(B==="Escape"&&controls.open){controls.show(false);return}
@@ -12755,6 +13045,7 @@ const startBtn=It("startBtn");
 startBtn.hidden=!(t.ignitionOff&&!t.disabled&&!t.refueling&&t.fuel>0&&!t.cabin?.starter&&t.speed<.65&&!controls.open&&rescue.hidden);
 It("condition").classList.toggle("broken",t.disabled);
 if(_t=t.wear,It("condition").hidden=t.wear<.01,t.wear>=.01&&(It("condition").textContent=t.disabled?"НЕ НА ХОДУ":"КУЗОВ  "+Math.round(100*(1-t.wear))+"%"),t.speed>.5&&!g&&(g=!0,It("help").style.opacity=0),A>0&&(A-=Mt)<=0&&(It("notice").hidden=!0),re.clock.value+=Mt,p&&(It("time").innerHTML=Il(v)+"<small>"+S+" / "+E.length+"</small>"),(y-=Mt)<=0){const district=a?.place(t.z);
+ updateRegion(district);
  const key=a?district.first:p?'race':Wd(t);
  if(!a)t.obcStreet=p?'ЗАЕЗД НА ВРЕМЯ':String(key||'МУРИНО').toUpperCase();
  if(key!==Y){
