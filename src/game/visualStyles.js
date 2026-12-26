@@ -5,37 +5,9 @@ export const DEFAULT_PIXEL_SETTINGS = {
     pixelOutline: 100,
     pixelBloom: 110,
     pixelScanlines: 15,
-    uiFont: 'departure'
+    uiFont: 'tiny5'
 };
 export const UI_FONTS = [
-    {
-        id: 'departure',
-        name: 'Departure Mono',
-        tag: 'Лоу-фай моно · 11px',
-        cssFamily: "'Departure Mono', monospace",
-        sample: "Декабрь · BMW E34 · Продолжить"
-    },
-    {
-        id: 'pixellari',
-        name: 'Pixellari Cyrillic',
-        tag: 'Игровой ретро · 16px',
-        cssFamily: "'PixCyrillic', monospace",
-        sample: "Декабрь · BMW E34 · Продолжить"
-    },
-    {
-        id: 'terminus',
-        name: 'Terminus',
-        tag: 'Терминал 90-х · Чёткий',
-        cssFamily: "'Terminus', monospace",
-        sample: "Декабрь · BMW E34 · Продолжить"
-    },
-    {
-        id: 'ark',
-        name: 'Ark Pixel 12',
-        tag: 'Hi-Bit готика · 12px',
-        cssFamily: "'Ark Pixel 12', monospace",
-        sample: "Декабрь · BMW E34 · Продолжить"
-    },
     {
         id: 'tiny5',
         name: 'Tiny5',
@@ -59,10 +31,6 @@ export const ALLOWED_DEPTH_IDS = [
     '24bit'
 ];
 export const ALLOWED_UI_FONT_IDS = [
-    'departure',
-    'pixellari',
-    'terminus',
-    'ark',
     'tiny5'
 ];
 export const BAYER_4X4 = [
@@ -86,11 +54,8 @@ export const BAYER_4X4 = [
 export function normalizeStyleMode(_value) {
     return 'pixel';
 }
-export function normalizeUiFont(value) {
-    if (value === 'departure' || value === 'pixellari' || value === 'terminus' || value === 'ark' || value === 'tiny5') {
-        return value;
-    }
-    return 'departure';
+export function normalizeUiFont(_value) {
+    return 'tiny5';
 }
 export function normalizePixelDensity(value, legacyQuality) {
     if (value === 'chunky' || value === 'classic' || value === 'fine' || value === 'ultra') {
