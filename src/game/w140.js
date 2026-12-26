@@ -1,5 +1,5 @@
-import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=47a31c0d7b5c';
-import { packedRim, vertexCount } from './monoblock.js?v=47a31c0d7b5c';
+import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=19b88a4f76f6';
+import { packedRim, vertexCount } from './monoblock.js?v=19b88a4f76f6';
 function makeAtlas() {
     const layer = ()=>{
         const canvas = document.createElement('canvas');

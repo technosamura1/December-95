@@ -3,7 +3,7 @@ const clamp = (v, lo = 0, hi = 1)=>Math.max(lo, Math.min(hi, v));
 const moveToward = (cur, target, maxDelta)=>cur + clamp(target - cur, -maxDelta, maxDelta);
 export function computeSteeringAssist(inp) {
     const { rawTurn, speed, forwardSpeed, lateralSpeed, yawRate, rearGrip, handbrake, drift, steering, wheelDamageFrontMax, wheelPull, wheelShudder, currentSteer, dt } = inp;
-    const shapedTurn = Math.sign(rawTurn) * (0.28 * Math.abs(rawTurn) + 0.72 * Math.pow(Math.abs(rawTurn), 1.38));
+    const shapedTurn = Math.sign(rawTurn) * (0.64 * Math.abs(rawTurn) + 0.36 * Math.pow(Math.abs(rawTurn), 1.38));
     const driftSignal = clamp((lateralSpeed * rawTurn - 0.4) * 0.34, 0, 1) * clamp(forwardSpeed * 0.25, 0, 1);
     const baseLimit = 0.59 + 0.04 * drift;
     const speedScale = 0.082 + 0.525 / (1 + Math.pow(speed / 11.2, 1.58));
