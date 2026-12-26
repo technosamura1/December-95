@@ -1,4 +1,4 @@
-import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=8ab7ca920538';
+import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=00dcbc70fa62';
 export const PAINT_PALETTE = [
     {
         name: 'Диамант чёрный',
@@ -329,8 +329,41 @@ export const DEFAULT_M5_TUNE = {
     kit: 1
 };
 export const TUNE_PRESETS = {
+    touring: {
+        label: '525i · Заводская',
+        patch: {
+            ...DEFAULT_M5_TUNE,
+            engine: 0,
+            frontBumper: 1,
+            skirts: 1,
+            rearBumper: 1,
+            trimAccent: 1,
+            rideHeight: 1,
+            spacers: 0,
+            brakes: 0,
+            rims: 7,
+            rimSize: 0,
+            tint: 0
+        }
+    },
+    winter: {
+        label: 'Северная трасса',
+        patch: {
+            ...DEFAULT_M5_TUNE,
+            engine: 1,
+            tires: 1,
+            rideHeight: 5,
+            brakes: 2,
+            rims: 5,
+            rimSize: 0,
+            paint: 1,
+            trimAccent: 2,
+            spacers: 0,
+            tint: 0
+        }
+    },
     m5oem: {
-        label: 'M5 E34 (Фото)',
+        label: 'M5 · Заводская',
         patch: {
             ...DEFAULT_M5_TUNE
         }
@@ -412,7 +445,7 @@ export const TUNE_PRESETS = {
         }
     },
     drift: {
-        label: 'Ночной Дрифт',
+        label: 'Ночной дрифт',
         patch: {
             frontBumper: 4,
             skirts: 3,
@@ -450,7 +483,7 @@ export const TUNE_PRESETS = {
         }
     },
     dtm95: {
-        label: 'DTM ’95 Болид',
+        label: 'Кольцо ’95',
         patch: {
             frontBumper: 2,
             skirts: 2,
@@ -564,7 +597,7 @@ export const TUNE_TABS = [
             },
             {
                 key: 'widebody',
-                label: 'Арки (Widebody)',
+                label: 'Расширители',
                 values: [
                     'Заводские',
                     'M5 Арки',
@@ -577,7 +610,7 @@ export const TUNE_TABS = [
             },
             {
                 key: 'roofScoop',
-                label: 'Крыша / Заборник',
+                label: 'На крыше',
                 values: [
                     'Чистая крыша',
                     'Козырёк стекла',
@@ -590,7 +623,7 @@ export const TUNE_TABS = [
             },
             {
                 key: 'grille',
-                label: 'Решётка и фары',
+                label: 'Решётка',
                 values: [
                     'Хром OEM',
                     'Shadowline',
@@ -723,7 +756,7 @@ export const TUNE_TABS = [
             },
             {
                 key: 'spacers',
-                label: 'Вылет (Проставки)',
+                label: 'Проставки',
                 values: [
                     'Сток',
                     '+8мм Flush',
@@ -1069,10 +1102,10 @@ export function getCamberRadians(camber) {
 export function getSpacerOffset(spacers) {
     return [
         0,
-        0.010,
-        0.020,
-        0.030
-    ][spacers] ?? 0.010;
+        0.008,
+        0.016,
+        0.024
+    ][spacers] ?? 0.008;
 }
 export function getRimScale(rimSize) {
     return [
@@ -1082,8 +1115,19 @@ export function getRimScale(rimSize) {
         1.085
     ][rimSize] ?? 1.0;
 }
+export function modelName(engine) {
+    return [
+        'BMW 525i E34',
+        'BMW 525i E34',
+        'BMW M5 E34',
+        'BMW M5 E34',
+        'BMW E34 V8',
+        'BMW E34 Bi-Turbo'
+    ][engine] ?? 'BMW E34';
+}
 export function installTuningCatalog() {
     const api = {
+        modelName,
         PAINT_PALETTE,
         LIVERY_OPTIONS,
         VINYL_COLORS,
