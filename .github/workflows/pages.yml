@@ -1,0 +1,51 @@
+name: Update December 95 on GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: december-95-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build game and check browser modules
+        run: |
+          node scripts/build-pages.mjs
+          node --check dist/december95-engine.js
+          for module in dist/src/main.js dist/src/game/*.js; do node --check "$module"; done
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: published
+      - name: Update the Pages branch
+        working-directory: published
+        run: |
+          rsync -a --delete --exclude='.git' ../dist/ ./
+          git add -Af .
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Publish December 95 from $GITHUB_SHA"
+            git push origin HEAD:gh-pages
+          fi
+      # A push with GITHUB_TOKEN alone does not trigger a Pages build.
+      - name: Request GitHub Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
