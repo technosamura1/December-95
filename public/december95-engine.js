@@ -10039,7 +10039,14 @@ function Id(){
    rT.needsUpdate=true;
   }
   const spots=K.geometry.attributes.loc;
-  const kRad=glbActive?(high?2.45:1.32):(high?3.8:2.1);
+  const kRad=re.studioView.value?.69:glbActive?(high?2.45:1.32):(high?3.8:2.1);
+  if(glbActive){
+   const rearSpots=q.geometry.attributes.loc;
+   const tailRadius=re.studioView.value?.86:2.15;
+   if(rearSpots.getW(0)!==Math.fround(tailRadius)){
+    rearSpots.setW(0,tailRadius);rearSpots.setW(1,tailRadius);rearSpots.needsUpdate=true;
+   }
+  }
   if(Math.abs(spots.getW(0)-kRad)>.05){
    spots.setW(0,kRad);spots.setW(1,kRad);spots.needsUpdate=true;
   }
@@ -10569,7 +10576,7 @@ function Id(){
   const LIVE=window.__D95_LIVE__;
   if(!P.liveState&&LIVE)P.liveState=LIVE.createE34LiveEffectsState();
   const tn=P.tune;
-  let k=P.revision+":"+[tn.paint,tn.paintFinish,tn.trimAccent,tn.livery,tn.vinylColor,tn.roofFinish,tn.rims,tn.rimColor,tn.rimLip,tn.rimSize,tn.brakes,tn.caliper,tn.frontBumper,tn.skirts,tn.rearBumper,tn.hood,tn.spoiler,tn.widebody,tn.roofScoop,tn.grille,tn.exhaust,tn.neon,tn.tint,tn.headlights,tn.taillights,tn.rideHeight,tn.camber,tn.spacers,tn.turbo,tn.nos,tn.plateNum,tn.plateReg].join();
+  let k=P.revision+":"+[tn.engine,tn.paint,tn.paintFinish,tn.trimAccent,tn.livery,tn.vinylColor,tn.roofFinish,tn.rims,tn.rimColor,tn.rimLip,tn.rimSize,tn.brakes,tn.caliper,tn.frontBumper,tn.skirts,tn.rearBumper,tn.hood,tn.spoiler,tn.widebody,tn.roofScoop,tn.grille,tn.exhaust,tn.neon,tn.tint,tn.headlights,tn.taillights,tn.rideHeight,tn.camber,tn.spacers,tn.turbo,tn.nos,tn.plateNum,tn.plateReg].join();
   k!==X&&(lt(P),X=k);
   if(tn.neon===7)syncNeon(tn);
   re.paintMeta.value.w=P.nosActive?1:0;
@@ -11310,7 +11317,7 @@ function Zd(i,t,syncSound){
     float pool=1.-smoothstep(.08,2.15,carBox);
     float ring=smoothstep(.02,.32,carBox)*(1.-smoothstep(.35,2.05,carBox));
     float wetPulse=.94+.06*sin(clock*3.2+p.x*2.4+p.z*1.8);
-    base+=neonColor.rgb*neonColor.w*(pool*.62+ring*.78)*wetPulse;
+    base+=neonColor.rgb*neonColor.w*(pool*.32+ring*.44)*wetPulse;
    }
    gl_FragColor=vec4(base,1.);
   }`
@@ -11351,7 +11358,7 @@ function Zd(i,t,syncSound){
   {id:"photo",label:"3/4",yaw:2.38,pitch:.148,zoom:.96,ty:.56,spin:!1},
   {id:"front",label:"Спереди",yaw:3.14,pitch:.140,zoom:.86,ty:.55,spin:!1},
   {id:"side",label:"Сбоку",yaw:1.57,pitch:.145,zoom:1.00,ty:.56,spin:!1},
-  {id:"rear",label:"Сзади",yaw:.56,pitch:.185,zoom:.94,ty:.60,spin:!1},
+  {id:"rear",label:"Сзади",yaw:.18,pitch:.165,zoom:1.03,ty:.60,spin:!1},
   {id:"wheel",label:"Диск",yaw:1.86,pitch:.120,zoom:.50,ty:.39,spin:!1},
   {id:"auto",label:"360°",yaw:null,pitch:.195,zoom:.98,ty:.58,spin:!0}
  ];
@@ -11439,10 +11446,10 @@ function Zd(i,t,syncSound){
   const ls=ensureLive();if(!ls)return;
   if(which==="hood"){
    ls.hoodTarget=ls.hoodTarget>.5?0:1;
-   if(ls.hoodTarget>.5){hTarget=2.50;pitchTarget=.26;zoomTarget=.86;targetYGoal=.64;autoSpin=!1;}
+   if(ls.hoodTarget>.5){setCamPreset("photo");hTarget=2.50;pitchTarget=.26;zoomTarget=.86;targetYGoal=.64;autoSpin=!1;}
   }else{
    ls.trunkTarget=ls.trunkTarget>.5?0:1;
-   if(ls.trunkTarget>.5){hTarget=.56;pitchTarget=.26;zoomTarget=.88;targetYGoal=.66;autoSpin=!1;}
+   if(ls.trunkTarget>.5){setCamPreset("rear");pitchTarget=.30;zoomTarget=1.05;targetYGoal=.66;autoSpin=!1;}
   }
   syncUI();
  }
