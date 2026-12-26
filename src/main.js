@@ -1,11 +1,11 @@
-import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=190e1d5e2fc9';
-import { installTuningCatalog } from './game/tuningCatalog.js?v=190e1d5e2fc9';
-import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=190e1d5e2fc9';
-import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=190e1d5e2fc9';
-import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=190e1d5e2fc9';
-import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=190e1d5e2fc9';
-import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=190e1d5e2fc9';
-import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=190e1d5e2fc9';
+import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=12d59ffd4abb';
+import { installTuningCatalog } from './game/tuningCatalog.js?v=12d59ffd4abb';
+import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=12d59ffd4abb';
+import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=12d59ffd4abb';
+import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=12d59ffd4abb';
+import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=12d59ffd4abb';
+import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=12d59ffd4abb';
+import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=12d59ffd4abb';
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
@@ -42,6 +42,6 @@ window.__D95_DESTRUCT__ = {
     IDENTITY_TRAFFIC_TRANSFORM
 };
 const script = document.createElement('script');
-script.src = './december95-engine.js?v=190e1d5e2fc9';
+script.src = './december95-engine.js?v=12d59ffd4abb';
 script.async = false;
 document.body.appendChild(script);
