@@ -18,11 +18,12 @@ const assert = require('node:assert/strict');
     for(const type of ['works','town','rest','forest']){
       const stamp=await page.evaluate(type=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(),p=road.path,c=d.car;
+        if(type==="town")Object.defineProperty(d.uniforms.sunset,"value",{get(){return 0},set(){},configurable:true});
         for(let i=1;i<320;i++){
           const info=p.district(i);
-          if(info.kind!==type||type==='rest'&&p.random(i*1039+570+61151)>=.58)continue;
-          const s=i*120+({works:12,town:27,rest:77,forest:25})[type];
-          c.reset(p.lane(s,type==='rest'?info.stopSide:1),road.originS-s,Math.atan(p.slope(s)));
+          if(type==='rest'&&info.stopSide!==-1)continue; if(info.kind!==type||type==='rest'&&p.random(i*1039+570+61151)>=.58)continue;
+          const s=i*120+({works:12,town:27,rest:67,forest:25})[type];
+          c.reset(type==='rest'?info.anchorStart+info.stopSide*11.4:p.lane(s,1),road.originS-s,Math.atan(p.slope(s)));
           c.vz=-6;c.ignitionOff=false;c.rpm=1200;document.getElementById('notice').hidden=true;
           return d.uniforms.clock.value;
         }

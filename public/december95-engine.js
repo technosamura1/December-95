@@ -6423,6 +6423,12 @@ function winterDetails(M,root){
   const inn=choice(570)<.58;
   if(inn){
    const mx=baseX+side*25.8,mz=-85,face=mx-side*4.34;
+   const marker=baseX+side*7.65;
+   De(marker,1.81,-47,.085,3.62,metal);
+   Q(marker,3.47,-47,3.09,1,.19,0x572c26);
+   Q(marker,4.02,-47,3.21,.13,.29,snow);
+   sign('МОТЕЛЬ',marker,3.47,-46.886,3.02,.92,0,true,'#722624','#ffe0a1');
+   light(marker,3.5,-46.8,0xff8845,2.4,.51);
    Q(mx,2.95,mz,8.5,6.1,19.5,0x927c70);
    Q(mx,6.07,mz,9,.24,20,0x393e51);
    Q(mx,6.31,mz,9.24,.29,20.2,snow);
@@ -12338,7 +12344,7 @@ function newYearDrive(){
   if(sunsetStarted){seconds+=dt;sunsetSec=Math.min(90,sunsetSec+dt);}
   const pSun=sunsetSec/90;
   const sun=Math.pow(Math.max(0,1-er((pSun-.04)/.96)),1.15);
-  re.sunset.value=sun;
+  re.sunset.value=sun*.76;
   // 16:05 crimson winter sunset -> 17:45 pitch dark at 90s, then ticking into evening/night
   const duskMin=sunsetSec*(100/90);
   const nightMin=Math.max(0,seconds-90)*.32;
@@ -12381,7 +12387,7 @@ function newYearDrive(){
   }
  }
  update.shift=dz=>{for(const item of stars)item.points.position.z+=dz};
- update.reset=()=>{seconds=0;elapsed=0;next=0;announced=false;shown=-1;sunsetSec=0;sunsetStarted=false;re.sunset.value=1};
+ update.reset=()=>{seconds=0;elapsed=0;next=0;announced=false;shown=-1;sunsetSec=0;sunsetStarted=false;re.sunset.value=.76};
  return update
 }
 
