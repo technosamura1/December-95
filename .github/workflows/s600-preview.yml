@@ -23,7 +23,7 @@ jobs:
           mkdir -p preview screenshots
           mv dist preview/December-95
           python3 -m http.server 8722 --bind 127.0.0.1 --directory preview > "$RUNNER_TEMP/server.log" 2>&1 &
-          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/garage-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/impact-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
