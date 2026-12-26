@@ -24,7 +24,7 @@ export function e34TrunkY(x, z) {
     const crown = 0.016 * (x / 0.65) * (x / 0.65);
     return base - crown;
 }
-class MeshAcc {
+export class MeshAcc {
     buckets = new Map();
     get(mat) {
         let b = this.buckets.get(mat);
@@ -319,7 +319,7 @@ function rotEuler(p, rx, ry, rz) {
         z
     ];
 }
-function computeVertexNormals(pos, idx) {
+export function computeVertexNormals(pos, idx) {
     const n = new Float32Array(pos.length);
     for(let i = 0; i < idx.length; i += 3){
         const i0 = idx[i] * 3, i1 = idx[i + 1] * 3, i2 = idx[i + 2] * 3;
@@ -346,7 +346,7 @@ function computeVertexNormals(pos, idx) {
     }
     return n;
 }
-function addFrontLip(acc, mat, fwdExtend, yBot, yTop, maxX = 0.835, wrapBack = 0.24) {
+export function addFrontLip(acc, mat, fwdExtend, yBot, yTop, maxX = 0.835, wrapBack = 0.24) {
     const xs = [
         -maxX,
         -0.78,
@@ -427,7 +427,7 @@ function addFrontLip(acc, mat, fwdExtend, yBot, yTop, maxX = 0.835, wrapBack = 0
     });
     acc.addLoft(mat, rings, true);
 }
-function addRearValance(acc, mat, backExtend, yBot, yTop, maxX = 0.79) {
+export function addRearValance(acc, mat, backExtend, yBot, yTop, maxX = 0.79) {
     const xs = [
         -maxX,
         -0.72,

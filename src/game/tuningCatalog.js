@@ -1,4 +1,4 @@
-import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=a959a8d0e372';
+import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=47a31c0d7b5c';
 export const PAINT_PALETTE = [
     {
         name: 'Диамант чёрный',
@@ -431,6 +431,8 @@ export const NEON_OPTIONS = [
     }
 ];
 export const DEFAULT_M5_TUNE = {
+    vehicle: 0,
+    leather: 0,
     frontBumper: 0,
     skirts: 0,
     rearBumper: 0,
@@ -915,9 +917,109 @@ export const TUNE_TABS = [
         ]
     }
 ];
+export const DEFAULT_W140_TUNE = {
+    ...DEFAULT_M5_TUNE,
+    vehicle: 1,
+    engine: 0,
+    rideHeight: 1,
+    tint: 2,
+    spacers: 0,
+    plateNum: 'С 600 СС',
+    plateReg: '78'
+};
+const engines = [
+    394,
+    425,
+    455,
+    510,
+    555,
+    610
+];
+const s600Names = {
+    engine: [
+        'M120 6.0',
+        'M120 Sport',
+        'V12 6.5',
+        'V12 7.0',
+        'V12 7.3',
+        'V12 7.3 RS'
+    ].map((name, i)=>name + ' · ' + engines[i] + ' л.с.'),
+    frontBumper: [
+        'S 600 Classic',
+        'AMG Aero',
+        'Brabus Sport',
+        'Lorinser 4×',
+        'Carbon',
+        'Amber',
+        'Хром ’95',
+        'DTM',
+        'Rally Gold',
+        'Wide RS'
+    ],
+    rearBumper: [
+        'S 600 Classic',
+        'AMG Aero',
+        'Brabus 4',
+        'Lorinser 6',
+        'Carbon',
+        'Gold',
+        'Хром ’95',
+        'DTM',
+        'Sport 3',
+        'Wide RS'
+    ],
+    grille: [
+        'Классика W140',
+        'Графит',
+        'AMG · 3 планки',
+        'Carbon Sport',
+        'Золото ’95',
+        'В цвет кузова',
+        'Diplomat',
+        'Купе SEC',
+        'Тёмный хром',
+        'Вертикальная'
+    ],
+    rims: [
+        'AMG Monoblock II',
+        'BBS RS',
+        'TE37',
+        'Пять лучей',
+        'Meister S1',
+        'Superturismo',
+        'Турбина 20',
+        'Классика · 8 окон',
+        'Четыре луча',
+        'Семь пар'
+    ]
+};
+export const W140_TABS = TUNE_TABS.map((tab)=>({
+        ...tab,
+        items: tab.items.map((item)=>({
+                ...item,
+                values: s600Names[item.key] ?? item.values.map((v)=>v.replace('BMW M-Полосы', 'Триколор').replace(/M5|М5/g, 'W140').replace('M-Tech', 'AMG').replace('M3 E30', 'DTM').replace('M3', 'GT').replace('Alpina', 'Aero').replace('Hamann', 'Sport'))
+            }))
+    }));
+W140_TABS.find((t)=>t.id === 'paint').items.push({
+    key: 'leather',
+    label: 'Кожа салона',
+    camPreset: 'side',
+    values: [
+        'Песочный',
+        'Антрацит',
+        'Светло-серый',
+        'Бордо',
+        'Орех',
+        'Слоновая кость',
+        'Тёмно-синий',
+        'Малахит',
+        'Слива',
+        'Коньяк'
+    ]
+});
 export function normalizeTuneState(raw) {
     const merged = {
-        ...DEFAULT_M5_TUNE
+        ...raw?.vehicle === 1 ? DEFAULT_W140_TUNE : DEFAULT_M5_TUNE
     };
     if (!raw || typeof raw !== 'object') return merged;
     const clampIdx = (val, max, fallback)=>{
@@ -925,7 +1027,7 @@ export function normalizeTuneState(raw) {
         if (!Number.isFinite(n)) return fallback;
         return Math.max(0, Math.min(max, Math.floor(n)));
     };
-    for (const tab of TUNE_TABS){
+    for (const tab of merged.vehicle === 1 ? W140_TABS : TUNE_TABS){
         for (const { key, values } of tab.items){
             if (key === 'plateNum' || key === 'plateReg') continue;
             merged[key] = clampIdx(raw[key], values.length - 1, merged[key]);
@@ -939,7 +1041,8 @@ export function normalizeTuneState(raw) {
     return merged;
 }
 export function computePerformanceStats(tune) {
-    const baseHp = [
+    const merc = tune.vehicle === 1;
+    const baseHp = merc ? engines[tune.engine] ?? 394 : [
         192,
         240,
         315,
@@ -968,8 +1071,8 @@ export function computePerformanceStats(tune) {
         20
     ][tune.exhaust] ?? 0;
     const hp = baseHp + turboHp + exhaustHp;
-    const powerMult = Math.pow(hp / 235, 0.82);
-    const brakeMult = 1 + 0.14 * tune.brakes;
+    const powerMult = Math.pow(hp / 235, 0.82) * (merc ? 1.24 : 1);
+    const brakeMult = (merc ? .89 : 1) + 0.14 * tune.brakes;
     const camberLoss = [
         0,
         0,
@@ -1000,7 +1103,7 @@ export function computePerformanceStats(tune) {
         -0.035,
         -0.065
     ][tune.camber] + (tune.spoiler >= 5 ? 0.055 : tune.spoiler >= 1 ? 0.025 : 0) + (tune.widebody >= 2 ? 0.03 : 0) + tune.spacers * 0.008;
-    const steering = 1 + (suspension - 0.035) + (tune.camber === 1 ? 0.04 : 0) + (tune.spacers - 1) * 0.008;
+    const steering = (merc ? .906 : 1) + (suspension - 0.035) + (tune.camber === 1 ? 0.04 : 0) + (tune.spacers - 1) * 0.008;
     const snowTraction = [
         0.04,
         0.24,
@@ -1014,10 +1117,10 @@ export function computePerformanceStats(tune) {
         0.46
     ][tune.nos];
     const nosSpeedKmh = 12 * tune.nos;
-    const topSpeedKmh = Math.round(218 + (hp - 192) * 0.22);
-    const accel = Math.min(100, Math.round(35 + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
+    const topSpeedKmh = Math.round(merc ? 250 + (hp - 394) * .175 : 218 + (hp - 192) * 0.22);
+    const accel = Math.min(100, Math.round((merc ? 28 : 35) + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
     const topSpeed = Math.min(100, Math.round(38 + (topSpeedKmh - 218) / 125 * 62));
-    const handling = Math.min(100, Math.round(50 + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
+    const handling = Math.min(100, Math.round((merc ? 43 : 50) + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
     let stars = 2.0;
     if (tune.frontBumper === 0) stars += 0.7;
     else if (tune.frontBumper >= 2) stars += 1.0;
@@ -1092,7 +1195,8 @@ export function getRimScale(rimSize) {
         1.085
     ][rimSize] ?? 1.0;
 }
-export function modelName(engine) {
+export function modelName(engine, vehicle = 0) {
+    if (vehicle === 1) return 'Mercedes S 600 W140';
     return [
         'BMW 525i E34',
         'BMW 525i E34',
@@ -1114,6 +1218,7 @@ export function installTuningCatalog() {
         CALIPER_COLORS,
         NEON_OPTIONS,
         DEFAULT_M5_TUNE,
+        W140_TABS,
         TUNE_TABS,
         normalizeTuneState,
         computePerformanceStats,
