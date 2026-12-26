@@ -22,12 +22,12 @@ jobs:
           try: paths=get(base+'object-paths.json.gz')
           except Exception as e: print(e);paths={}
           ids=set('14421bfde896413d9708dc82951a67ed 5aa79c5c1b674f359e71921ef3999f64 e40ca8111054437cb13caa47bfc7c06b af2ac000e6164b7abce4730f06a2fcae'.split())
-          for term in ['w140','s600','monoblock wheel']:
+          for term in ['w140','w-140','s600','600sel','s-class 1995','w 140','s class 1994','brabus 7.3','s500 1996']:
             try:
               for m in get('https://api.sketchfab.com/v3/search?type=models&downloadable=true&count=24&q='+term.replace(' ','%20'))['results']:
                 if not re.match('[a-f0-9]{32}$',m['uid']): continue
                 ids.add(m['uid'])
-                print('model',m['name'][:65],m['uid'],m['vertexCount'],m['license']['slug'],m['publishedAt'][:10])
+                print('model',m['name'][:65],m['uid'],m['vertexCount'],m['license'].get('label','-'),m['publishedAt'][:10])
             except Exception as e: print(e)
           print('Paths',len(paths))
           for uid in sorted(ids):
@@ -41,7 +41,7 @@ jobs:
               pathlib.Path('stock/'+uid+'.glb').write_bytes(read(base+loc))
               pathlib.Path('stock/'+uid+'.json').write_text(json.dumps(m))
             except Exception as e: print(e)
-          for tex in ['leather_red_02','wood_table_001','metal_plate_03']:
+          for tex in ['leather_red_03','leather_red_01','leather_white','leather_red_02']:
             try:
               url=f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{tex}/{tex}_diff_1k.jpg'
               pathlib.Path('stock/'+tex+'.jpg').write_bytes(read(url))
