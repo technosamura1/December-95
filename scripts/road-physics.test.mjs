@@ -237,3 +237,44 @@ test('W140 GLB crushes at the front, then all panels return to the original shap
     assert.ok(wear.every(v=>v===0));
   }
 });
+
+for (const vehicle of [0,1]) {
+  const name = vehicle ? 'W140' : 'E34';
+  test(name+' uses four contacts on split ice, loads outside wheels and settles after a bump', () => {
+    const { car } = drive({vehicle});
+    car.vz = -12;
+    car.ay = 4;
+    const mixed = (x,z,w) => {
+      w.kind = x<0 ? 'ice' : 'rut';
+      w.rut = x>0 && z<0 ? 1 : 0;
+      w.distance = 9-z;
+      return x<0 ? .25 : .76;
+    };
+    car.step({turn:0,gas:0,brake:1,hand:false},mixed);
+    const [fl,rl,fr,rr] = car.rig.wheels;
+    assert.ok(fl.z < rl.z && fr.z < rr.z && fl.x < fr.x);
+    assert.ok(fl.load>fr.load && fl.mu<fr.mu && fr.travel<rr.travel);
+    assert.ok(car.rig.yaw>0 && Number.isFinite(car.yaw));
+    const flat = (_x,_z,w) => { w.distance=10; return .72; };
+    for(let i=0;i<240;i++)
+      handling.stepWheels(car.rig,{...car,ax:0,ay:0},flat,0,1,1.31,1.45,0,!!vehicle,1/120);
+    assert.ok(car.rig.wheels.every(w=>Math.abs(w.travel)<.01));
+  });
+  test(name+' puncture is local, the car can limp home, wheel loss disables drive until repair', () => {
+    const {car,step} = drive({vehicle});
+    car.impact(13,0,1,1.42,.8);
+    assert.deepEqual([...car.damage.flat],[false,false,true,false]);
+    assert.ok(!car.disabled && car.damage.strut[2]>0);
+    step(120,{gas:1});
+    assert.ok(car.speed>.25 && car.rig.drag>350 && car.rig.wheels[2].capacity<car.rig.wheels[0].capacity);
+    car.impact(26,0,1,1.42,.8);
+    assert.ok(car.damage.lost[2]&&car.disabled);
+    step(150,{gas:1});
+    assert.equal(car.gas,0);
+    car.repair();
+    assert.ok(!car.disabled && !car.damage.flat.some(Boolean) && !car.damage.lost.some(Boolean));
+    step(120,{gas:1});
+    assert.equal(car.rig.drag,0);
+    assert.ok(car.speed>1);
+  });
+}

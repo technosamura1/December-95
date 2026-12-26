@@ -107,7 +107,11 @@ export function deformCarVertex(
     const rimD = (normSq - 0.88) * 3.8;
     const rimRidge = 0.21 * Math.exp(-rimD * rimD) * (1 + 0.35 * sharp);
     const st = force * (core * (1 + 0.48 * sharp) - rimRidge);
-    const zt = st * (1 + 0.16 * crinkle);
+    // Secondary fold around the impact, fading before the undamaged panel.
+    const fold = Math.max(0, force - .32) * Math.max(0, 1 - normSq * .72)
+      * Math.sin((dx * dent.side - dz * dent.forward) * 29 + dy * 8);
+    const zt = st * (1 + 0.16 * crinkle) + .11 * fold;
+    offY += fold * .085;
 
     offX -= 0.50 * dent.side * zt + dx * core * force * 0.16 * sharp;
     offZ += 0.34 * dent.forward * zt - dz * core * force * 0.14 * sharp;
