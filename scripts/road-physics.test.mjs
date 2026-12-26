@@ -359,3 +359,74 @@ test('grit accumulates faster on treated roads and survives warming in the garag
   assert.equal(driveOn('sand',0),0);
   assert.ok(driveOn('sand',22)>driveOn('snow',22));
 });
+
+function northernRoad(seed){
+  const section=engine.slice(engine.indexOf('function pd(seed){'),engine.indexOf('// Each section owns'));
+  return vm.runInNewContext(section+curve[0]+'pd('+seed+')',{$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))});
+}
+
+test('the ten signed routes lead to the advertised towns and keep all services accessible',()=>{
+  const graph=new Set(),sites=new Set(),secrets=new Set(),kinds=new Set();
+  for(const sign of [-1,1])for(const seed of [1995,26,33,12]){
+    const path=northernRoad(seed);
+    let nextCity=0,leg=0,secretCount=0;
+    for(let i=0;i<620;i++){
+      const d=path.district(i),r=d.route;
+      kinds.add(d.kind);
+      if(r.phase===0){
+        if(i)assert.equal(secretCount,1);
+        secretCount=0;leg++;
+      }
+      if(r.phase===1){
+        assert.equal(d.label,path.cities[nextCity].name);
+        assert.equal(r.city,nextCity);
+      }
+      if(d.fork){
+        const f=d.fork;
+        assert.notEqual(f.leftCity,f.rightCity);
+        nextCity=sign<0?f.leftCity:f.rightCity;
+        graph.add(r.city+'-'+nextCity);
+        assert.equal(sign<0?f.leftLabel:f.rightLabel,path.cities[nextCity].name.toUpperCase());
+        path.commitFork(i,sign);
+        assert.equal(path.district(i+1).route.to,nextCity);
+        assert.equal(path.district(i+1).kind,sign<0?f.leftDest:f.rightDest);
+        assert.equal(path.district(i+1).anchorStart,d.anchorEnd);
+      }
+      if(r.site){
+        sites.add(r.site);
+        assert.equal(d.kind,'rest');
+        const x=d.anchorStart+12.2*d.stopSide,s=i*120+51;
+        assert.equal(path.visit(d,s,x).site,r.site);
+        assert.equal(path.visit(d,s,d.anchorStart),null);
+        assert.equal(path.visit(d,i*120+6,x),null);
+        assert.equal(path.surfaceInfo(x,s).kind,'sand');
+        assert.equal(path.height(x,s),0);
+        if(r.site==='barn'){
+          assert.equal(r.find,nextCity);
+          secretCount++;secrets.add(r.find);
+        }else assert.equal(r.site,path.cities[r.city].sites[r.phase-2]);
+      }
+      const gas=path.ensureGasStationAhead(i);
+      assert.ok(gas>i&&gas-i<=7);
+      assert.equal(path.district(gas).kind,'stop');
+    }
+    assert.ok(leg>=29);
+  }
+  assert.equal(graph.size,10);
+  assert.equal(secrets.size,5);
+  assert.equal(sites.size,7);
+  for(const kind of ['rest','forest','field','gorge','rail','express','tunnel','works','town','stop','village','bend','bridge','fork'])assert.ok(kinds.has(kind),kind);
+});
+
+test('changing a fork after visiting a town updates signs, sites and the secret without changing the approach',()=>{
+  const path=northernRoad(95),before=path.district(2);
+  for(const side of [-1,1,-1]){
+    path.commitFork(5,side);
+    const city=side<0?1:2;
+    assert.equal(path.district(2),before);
+    const end=path.district(5).route.span;
+    assert.equal(path.district(end+1).label,path.cities[city].name);
+    assert.equal(path.district(end+2).route.site,path.cities[city].sites[0]);
+    assert.ok([10,11,12].some(i=>path.district(i).route.find===city));
+  }
+});
