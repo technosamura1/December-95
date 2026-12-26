@@ -1,5 +1,6 @@
-import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=19b88a4f76f6';
-import { packedRim, vertexCount } from './monoblock.js?v=19b88a4f76f6';
+import { parseGlb } from './glbParser.js?v=612ae02db937';
+import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=612ae02db937';
+import { packedRim, vertexCount } from './monoblock.js?v=612ae02db937';
 function makeAtlas() {
     const layer = ()=>{
         const canvas = document.createElement('canvas');
@@ -768,7 +769,162 @@ function rims(style, s, base) {
         }
     ];
 }
+function stockGrille(i) {
+    const a = new MeshAcc();
+    const metal = i === 4 ? 'gold' : i === 1 || i === 8 ? 'black' : 'chrome';
+    const rim = i === 5 ? 'body' : i === 3 ? 'carbon' : metal;
+    const z = (x, y)=>-2.193 + .18 * Math.abs(x) + .38 * (y - .526);
+    function ribbon(m, x, y, w, h, depth) {
+        const rings = [
+            x - w / 2,
+            x + w / 2
+        ].map((s)=>[
+                [
+                    s,
+                    y - h / 2,
+                    z(s, y - h / 2) - depth
+                ],
+                [
+                    s,
+                    y + h / 2,
+                    z(s, y + h / 2) - depth
+                ],
+                [
+                    s,
+                    y + h / 2,
+                    z(s, y + h / 2) + .016
+                ],
+                [
+                    s,
+                    y - h / 2,
+                    z(s, y - h / 2) + .016
+                ]
+            ]);
+        a.addLoft(m, rings);
+    }
+    for (const side of [
+        -1,
+        1
+    ]){
+        ribbon('black', side * .179, .65, .358, .25, 0);
+        ribbon(rim, side * .18, .526, .36, .017, .017);
+        ribbon(rim, side * .18, .773, .36, .018, .017);
+        ribbon(rim, side * .361, .65, .019, .26, .017);
+        const bars = [
+            6,
+            6,
+            3,
+            4,
+            6,
+            5,
+            11,
+            2,
+            8,
+            14
+        ][i];
+        if (i === 9) {
+            for(let j = 1; j <= 7; j++)ribbon(metal, side * .045 * j, .65, .012, .24, .011);
+        } else for(let j = 1; j <= bars; j++){
+            ribbon(metal, side * .177, .532 + j * .235 / (bars + 1), .352, i === 7 ? .038 : i === 2 ? .022 : .009, .01);
+        }
+    }
+    if ([
+        2,
+        3,
+        7,
+        9
+    ].includes(i)) {
+        a.addTubeZ('black', 0, .649, -2.204, -2.144, .104, .104, 32, .32);
+        star(a, 0, .649, -2.24, .101, metal);
+    } else ribbon(metal, 0, .65, .014, .235, .018);
+    return a.finish();
+}
+function stockFront(i) {
+    const a = new MeshAcc();
+    if (!i) return [];
+    const y = [
+        0,
+        .169,
+        .145,
+        .159,
+        .153,
+        .15,
+        .176,
+        .13,
+        .154,
+        .129
+    ][i];
+    const mat = i === 6 ? 'chrome' : i === 4 || i === 7 ? 'carbon' : 'body';
+    addFrontLip(a, mat, .046, y, .211, .843, .195);
+    if ([
+        2,
+        4,
+        7,
+        9
+    ].includes(i)) addFrontLip(a, 'carbon', .086, y - .015, y + .008, .851);
+    for (const s of [
+        -1,
+        1
+    ]){
+        if (i === 3 || i === 8) {
+            for (const x of [
+                .516,
+                .644
+            ]){
+                a.addTubeZ('black', s * x, .305, -2.204, -2.102, .071, .074, 20);
+                a.addTubeZ(i === 8 ? 'gold' : 'chrome', s * x, .305, -2.215, -2.205, .057, .057, 20);
+            }
+        } else if (i === 5) a.addBox('gold', s * .563, .316, -2.154, .198, .052, .02, 0, -s * .27);
+        if (i === 7 || i === 9) {
+            a.addBox('carbon', s * .756, .22, -2.113, .125, .033, .208, 0, -s * .3);
+            a.addBox(i === 7 ? 'chrome' : 'gold', s * .328, .21, -2.218, .012, .123, .017, .42);
+        }
+    }
+    return a.finish();
+}
+function stockRear(i) {
+    if (i === 0) return [];
+    const a = new MeshAcc(), n = [
+        0,
+        2,
+        4,
+        6,
+        5,
+        0,
+        0,
+        8,
+        3,
+        7
+    ][i];
+    addRearValance(a, i === 4 ? 'carbon' : 'body', -.037, .192, .352, .82);
+    a.addBox(i === 6 ? 'chrome' : i === 5 ? 'gold' : 'carbon', 0, .248, 2.451, 1.209, .104, .048);
+    for(let j = 0; j < n; j++)a.addBox(i === 3 ? 'chrome' : 'black', .776 * (j / (n - 1) - .5), .205, 2.42, .02, .142, .17, -.25);
+    return a.finish();
+}
+function fittedHeight(x, z) {
+    const t = Math.max(0, Math.min(1, (-z - .9) / 1.124));
+    return .963 - .112 * t - .062 * t * t - .135 * x * x;
+}
+export function readW140(bytes) {
+    const data = parseGlb(bytes);
+    for (const role of [
+        'body',
+        'cladding',
+        'glass',
+        'hood',
+        'trunk',
+        'frontShell',
+        'rearShell',
+        'interior',
+        'headlight',
+        'taillightOuter'
+    ]){
+        if (!data.primitives.some((p)=>p.nodeName === role && p.uvs && p.indices?.length)) throw Error('W140 missing ' + role);
+    }
+    return data;
+}
 export function installW140(base) {
+    let stock;
     const kit = {
         ...base,
         buildFrontBumper: front,
@@ -780,12 +936,13 @@ export function installW140(base) {
             const parts = base.buildHoodAddon(i);
             for (const part of parts){
                 const p = part.positions;
-                for(let j = 0; j < p.length; j += 3)p[j + 1] += bonnetHeight(p[j], p[j + 2]) - base.e34HoodY(p[j], p[j + 2]);
+                for(let j = 0; j < p.length; j += 3)p[j + 1] += (stock ? fittedHeight : bonnetHeight)(p[j], p[j + 2]) - base.e34HoodY(p[j], p[j + 2]);
                 part.normals = computeVertexNormals(p, part.indices);
             }
             return parts;
         },
         buildSideSkirts (i) {
+            if (stock) return base.buildSideSkirts(i);
             const a = new MeshAcc();
             for (const s of [
                 -1,
@@ -810,6 +967,7 @@ export function installW140(base) {
             ];
         },
         buildSpoiler (i) {
+            if (stock) return base.buildSpoiler(i);
             const a = new MeshAcc();
             star(a, 0, .931, 2.45, .041);
             return [
@@ -818,8 +976,20 @@ export function installW140(base) {
             ];
         }
     };
+    const ready = typeof document === 'undefined' ? Promise.resolve() : fetch('./models/w140/w140-body.glb', {
+        signal: AbortSignal.timeout(15000)
+    }).then((response)=>{
+        if (!response.ok) throw Error('W140 HTTP ' + response.status);
+        return response.arrayBuffer();
+    }).then((bytes)=>{
+        stock = readW140(bytes);
+        kit.buildFrontBumper = stockFront;
+        kit.buildRearBumper = stockRear;
+        kit.buildGrilleAddon = stockGrille;
+    }).catch((error)=>console.warn('W140 offline fallback:', error));
     const api = {
         kit,
+        ready,
         build () {
             const atlas = makeAtlas();
             return {
@@ -829,7 +999,8 @@ export function installW140(base) {
                 wheel: {
                     primitives: []
                 },
-                body: {
+                stock: !!stock,
+                body: stock ?? {
                     primitives: bodyGeometry()
                 },
                 classifyE34PartRole: (name)=>name
@@ -837,4 +1008,5 @@ export function installW140(base) {
         }
     };
     window.__D95_W140__ = api;
+    return ready;
 }
