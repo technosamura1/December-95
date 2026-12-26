@@ -29,18 +29,13 @@ test('old saved filters cannot change the single colour grade', () => {
   }
 });
 
-test('UI pixel fonts default to Departure Mono and support all 5 Cyrillic fonts', () => {
-  assert.deepEqual(ALLOWED_UI_FONT_IDS, ['departure', 'pixellari', 'terminus', 'ark', 'tiny5']);
-  assert.equal(UI_FONTS.length, 5);
-  assert.equal(normalizeUiFont(undefined), 'departure');
-  assert.equal(normalizeUiFont('pixelify'), 'departure');
-  assert.equal(normalizeUiFont('departure'), 'departure');
-  assert.equal(normalizeUiFont('pixellari'), 'pixellari');
-  assert.equal(normalizeUiFont('terminus'), 'terminus');
-  assert.equal(normalizeUiFont('ark'), 'ark');
-  assert.equal(normalizeUiFont('tiny5'), 'tiny5');
-  assert.equal(normalizePixelSettings({}).uiFont, 'departure');
-  assert.equal(normalizePixelSettings({ uiFont: 'terminus' }).uiFont, 'terminus');
+test('Tiny5 is used on first load and with every legacy font preference', () => {
+  assert.deepEqual(ALLOWED_UI_FONT_IDS, ['tiny5']);
+  assert.deepEqual(UI_FONTS.map(font => font.id), ['tiny5']);
+  for (const uiFont of [undefined, 'departure', 'pixellari', 'terminus', 'ark', 'tiny5', 'pixelify']) {
+    assert.equal(normalizeUiFont(uiFont), 'tiny5');
+    assert.equal(normalizePixelSettings({uiFont}).uiFont, 'tiny5');
+  }
 });
 
 test('normalizePixelSettings clamps values and maps legacy quality to pixel density', () => {
@@ -51,7 +46,7 @@ test('normalizePixelSettings clamps values and maps legacy quality to pixel dens
   assert.equal(def.pixelOutline, 100);
   assert.equal(def.pixelBloom, 110);
   assert.equal(def.pixelScanlines, 15);
-  assert.equal(def.uiFont, 'departure');
+  assert.equal(def.uiFont, 'tiny5');
 
   const clamped = normalizePixelSettings({
     quality: 'high',
@@ -69,7 +64,7 @@ test('normalizePixelSettings clamps values and maps legacy quality to pixel dens
   assert.equal(clamped.pixelOutline, 0);
   assert.equal(clamped.pixelBloom, 160);
   assert.equal(clamped.pixelScanlines, 100);
-  assert.equal(clamped.uiFont, 'pixellari');
+  assert.equal(clamped.uiFont, 'tiny5');
 });
 
 test('computeRenderTargetSize produces authentic integer pixel grids for every density tier', () => {
