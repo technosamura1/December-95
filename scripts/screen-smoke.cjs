@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
   try{
     const page=await browser.newPage({viewport:{width:395,height:748},isMobile:true,hasTouch:true});
     const errors=[];
-    page.on('pageerror',e=>{console.log('Collision error',e.stack);errors.push(e.message)});
+    page.on('pageerror',e=>{console.log('Screen error',e.stack);errors.push(e.message)});
     page.on('console',m=>{if(m.type()==='error'){console.log('Game error',m.text().slice(0,300));errors.push(m.text())}});
     page.setDefaultTimeout(28000);
     const tap=sel=>page.locator(sel).tap();
@@ -41,6 +41,7 @@ const assert = require('node:assert/strict');
     await page.keyboard.press('f');await screen(false);
     await page.reload();await ready();
     await tap('#pause');await tap('#graphics');await tap('#settingsTabs [data-tab="gfx"]');await snap('gfx');
+    assert.ok(await page.locator('#settingsTabs button').evaluateAll(tabs=>tabs.every(tab=>tab.scrollWidth<=tab.clientWidth)));
     await tap('#back');await tap('#regionMap');await snap('map');
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
