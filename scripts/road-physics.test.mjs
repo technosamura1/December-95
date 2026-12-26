@@ -125,3 +125,42 @@ test('model badges match the installed engine and saved tunes round trip', () =>
     assert.equal(car.maxKmh,tuning.computePerformanceStats(state).topSpeedKmh);
   }
 });
+
+test('split collision renders both bodies and fragments, then releases them after repair', () => {
+  const {car,step}=drive({});
+  car.vz=-40;
+  step(1,{},[{x:0,z:-4,w:.89,h:2.12,c:-1,s:0,bound:5.3,vz:17,vx:0,driver:{stop:0}}]);
+  assert.ok(car.disabled && car.damage.split);
+  // Exercise the shipped render functions without requiring WebGL in the physics suite.
+  const start=engine.indexOf(' function updateWreck(P){');
+  const end=engine.indexOf(' let _t=new N;',start);
+  assert.ok(start>0 && end>start);
+  const vec=()=>({
+    set(x,y,z){Object.assign(this,{x,y,z});return this},
+    copy(v){Object.assign(this,v);return this},
+    applyQuaternion(){return this}
+  });
+  const head={position:vec(),quaternion:vec()},back={position:vec(),quaternion:vec()};
+  const dt=[];
+  const ctx={
+    dt,head,back,burst:null,wreck:null,rearPivotZ:1.19,
+    fracture(){ctx.wreck={head,back}},restoreShell(){ctx.wreck=null},
+    t:{position:{x:0,y:0,z:0},quaternion:{w:1}},
+    co:[[0,0]],xn:()=>({position:vec()}),Ie:class{},N:class{},me:{add(){}}
+  };
+  const render=vm.runInNewContext(engine.slice(start,end)+'; P=>{fragments(P);updateWreck(P)}',ctx);
+  car.tail={x:car.x+1,z:car.z+3,crash:{y:.65,q:{w:1}}};
+  render(car);
+  assert.equal(dt.length,26);
+  assert.ok(dt.every(({piece:{position:p}})=>Number.isFinite(p.x+p.y+p.z)));
+  assert.equal(back.position.z,car.tail.z-1.19);
+  car.tail.x+=2;
+  render(car);
+  assert.equal(back.position.x,car.tail.x);
+  assert.equal(dt.length,26);
+  car.repair();
+  render(car);
+  assert.equal(ctx.wreck,null);
+  assert.equal(ctx.burst,null);
+  assert.equal(car.tail,null);
+});

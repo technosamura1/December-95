@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     await page.goto('http://127.0.0.1:8722/December-95/');
     await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady,null,{timeout:45000});
     await tap('#pause');
-    if(await page.locator('body.one-finger').count())await tap('#toggleOneMenu');
+    if(await page.locator('body.one-finger').count()){await tap('#graphics');await tap('#oneFinger');await tap('#back')}
     await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
     await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers[0].models[0].glbState?.mounted);
     for(const [model,speed] of [[1,40],[0,15],[2,50]]){
@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
       },[model,speed]);
       console.log('Collision setup',before);
       await page.waitForFunction(()=>window.__D95_DEBUG__.car.disabled);
-      await page.waitForTimeout(1300);
+      await page.waitForFunction(clock=>window.__D95_DEBUG__.uniforms.clock.value>clock+.15,await page.evaluate(()=>window.__D95_DEBUG__.uniforms.clock.value));
       const state=await page.evaluate(()=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(),c=d.car;
         return {speed:c.speed,disabled:c.disabled,wear:c.wear,split:c.damage.split,clock:d.uniforms.clock.value,trip:road.trip,traffic:road.drivers[0].damage?.wear};
@@ -36,6 +36,8 @@ const assert = require('node:assert/strict');
       console.log('Impact state',state);
       await page.screenshot({path:'screenshots/impact'+model+'.jpg'});
       assert.ok(state.traffic>0&&state.disabled);
+      if(speed>=40)assert.ok(state.split);
+      assert.deepEqual(errors,[]);
       await tap('#pause');
       await tap('#quickRepair');
       await page.waitForFunction(clock=>window.__D95_DEBUG__.uniforms.clock.value>clock+.11,state.clock);
