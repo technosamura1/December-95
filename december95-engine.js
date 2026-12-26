@@ -5074,14 +5074,16 @@ const rearHull=[];
 for(const x of [-.78,.78])for(const z of [-.94,.93]){
  rearHull.push(new N(x,-.52,z),new N(x,.33,z),new N(x*.77,z<0?.76:.43,z*.86))
 }
+// Physics and rendering share the rear hull's center of rotation.
+const rearPivotZ=1.19;
 function separateBody(car,height,trees,shift=0){
  if(!car.damage.split)return;
  if(!car.tail){
   const hit=car.damage.tear,q=car.crash?.q.clone()||new Fe().setFromAxisAngle(ld,-car.angle);
-  const offset=new N(0,0,1.19).applyQuaternion(q);
+  const offset=new N(0,0,rearPivotZ).applyQuaternion(q);
   const velocity=new N(-hit.side*3.5,0,6+Math.min(hit.speed,65)*.054).applyQuaternion(q);
   velocity.x+=car.vx*.69;velocity.z+=car.vz*.69;velocity.y=Math.max(1.8,(car.crash?.velocity.y||0)+2.2);
-  car.tail={x:car.x+offset.x,z:car.z+offset.z,angle:car.angle,hit:0,shock:0,gas:0,rpm:0,disabled:true,
+  car.tail={x:car.x+offset.x,z:car.z+offset.z,angle:car.angle,hit:0,shock:0,scrape:0,gas:0,rpm:0,disabled:true,
    crash:{q,y:(car.crash?.y??.64)+offset.y,velocity,omega:new N(.79,hit.side*2.98,-hit.side*1.34).applyQuaternion(q),rest:0,time:0,settled:false},
    hull:rearHull,impact(){},damage:{roof:0}}
  }else car.tail.z+=shift;
@@ -10414,7 +10416,7 @@ function Id(){
      (h0===0?hWrap:bWrap).add(mm);
     }
    }
-   me.add(head,back);
+   i.add(head);me.add(back);
    for(const{hub,front}of G)if(!front)back.add(hub);
    t.visible=false;wreck={head,back};
    return;
@@ -10457,19 +10459,23 @@ function Id(){
    const m0=new ae(g0,paint);const group=new Re;group.add(m0);return group;
   };
   const head=build(buffers[0]),back=build(buffers[1]);
-  me.add(head,back);
+  i.add(head);me.add(back);
   for(const{hub,front}of G)if(!front)back.add(hub);
   t.visible=false;wreck={head,back};
  }
  function updateWreck(P){
-  const tear=P.damage.tear;
-  if(!tear){restoreShell();return}
+  // damage.tear describes the impact. The poses belong to the car and the detached tail.
+  const rear=P.tail;
+  if(!P.damage.split||!rear?.crash){restoreShell();return}
   if(!wreck)fracture(P);
-  const place=(g0,part)=>{
-   g0.position.set(part.x,part.y,part.z);
-   g0.rotation.set(part.roll*.45,-part.angle,part.roll);
-  };
-  place(wreck.head,tear.front);place(wreck.back,tear.rear);
+  const {head,back}=wreck;
+  head.position.copy(t.position);
+  head.quaternion.copy(t.quaternion);
+  back.quaternion.copy(rear.crash.q);
+  back.position.set(0,-.61,-rearPivotZ).applyQuaternion(back.quaternion);
+  back.position.x+=rear.x;
+  back.position.y+=rear.crash.y;
+  back.position.z+=rear.z;
  }
  function fragments(P){
   const tear=P.damage.tear;
@@ -10477,7 +10483,7 @@ function Id(){
   if(burst===tear)return;
   burst=tear;
   const s0=Math.sin(P.angle),c0=Math.cos(P.angle);
-  const wx=tear.front.x+c0*tear.side*.2,wz=tear.front.z+s0*tear.side*.2;
+  const wx=P.x+c0*tear.side*.2,wz=P.z+s0*tear.side*.2;
   for(let k0=0;k0<26;k0++){
    const glass=k0<14;
    const size=glass?.05+.09*Math.random():.09+.14*Math.random();
@@ -12031,8 +12037,8 @@ function doRoadRepair(){
  const wasOff=t.ignitionOff,savedFuel=t.fuel,safe=a.recover(t.z,0);
  t.repair();t.fuel=savedFuel;if(wasOff||t.fuel<=0){t.ignitionOff=true;t.rpm=0}
  yt(safe);u.clear();K=0;_t=0;
- It("condition").hidden=true;F=0;A=0;
- h(t,0,a.height);Kf(t,a.lights);j(false);ot("Машина восстановлена",1.55)
+ It("condition").hidden=true;It("condition").classList.remove("broken");F=0;A=0;
+ h(t,0,a.height);Kf(t,a.lights);j(false);kd(t,null,a);ot("Машина восстановлена",1.55)
 }
 It("fixOnRoad").onclick=doRoadRepair;
 It("quickRepair").onclick=doRoadRepair;It("graphics").onclick=()=>k(!0),It("back").onclick=()=>k(!1),Zd(ot,H,()=>{e.muted=Vn.volMaster===0;syncSpeaker();e.volume(m||X)});
@@ -12350,14 +12356,17 @@ if(It('photoShareBtn'))It('photoShareBtn').onclick=async()=>{try{if(d95Photo.las
 })();/*end-d95v51*/
 let captionTime=2;
 function clearCaption(){Y=undefined;captionTime=2;It("mode").textContent="";It("mode").style.opacity=0}
-window.addEventListener("blur",()=>{d.clear();window._d95ResetOne?.()});document.addEventListener("visibilitychange",()=>{if(document.hidden){d.clear();window._d95ResetOne?.()}});window.__D95_DEBUG__={car:t,renderer:i,scene:me,camera:an,post:q,uniforms:re,getHighway:()=>a,getCityTraffic:()=>s,openPhoto:d95OpenPhoto,closePhoto:d95ClosePhoto,photoState:d95Photo,switchRoad:rt,setPaused:j,getStyle:()=>"pixel",getUiFont:()=>Vn.uiFont,setUiFont:(f)=>{Vn.uiFont=window.__D95_STYLES__?window.__D95_STYLES__.normalizeUiFont(f):f;Dl("graphics",Vn);H();window._d95SyncFontPicker?.()},setPixelSetting:(k,val)=>{Vn[k]=val;const el=It(k);if(el){el.value=String(val);el.dispatchEvent(new Event("input"))}Dl("graphics",Vn);H();window._d95SyncMenu?.();J(0,!0);Kf(t,a?.lights);q.draw(me,an)}};const __glCtx=i.getContext();let __lastHud=0;function __schedNext(){if(!__d95SwGl){requestAnimationFrame(nt);return}if(__glCtx&&__glCtx.fenceSync){const sync=__glCtx.fenceSync(__glCtx.SYNC_GPU_COMMANDS_COMPLETE,0);__glCtx.flush();const poll=()=>{const st=__glCtx.clientWaitSync(sync,0,0);if(st===__glCtx.TIMEOUT_EXPIRED){setTimeout(poll,5);return}__glCtx.deleteSync(sync);setTimeout(()=>requestAnimationFrame(nt),80)};setTimeout(poll,5)}else setTimeout(()=>requestAnimationFrame(nt),80)}let y=0,Y;function nt(B){let $=(B-G)/1e3,Mt=$t($,0,.05);if(G=B,X){Ot.render(Mt);__schedNext();return}
-if(window._d95PhotoActive){window._d95RenderPhoto?.(Mt);__schedNext();return}if(C(),!m){assist.input(t,L,a?.rail?.blocked&&Math.abs(a.rail.dist)<10);
+window.addEventListener("blur",()=>{d.clear();window._d95ResetOne?.()});document.addEventListener("visibilitychange",()=>{if(document.hidden){d.clear();window._d95ResetOne?.()}});window.__D95_DEBUG__={car:t,renderer:i,scene:me,camera:an,post:q,uniforms:re,getHighway:()=>a,getCityTraffic:()=>s,openPhoto:d95OpenPhoto,closePhoto:d95ClosePhoto,photoState:d95Photo,switchRoad:rt,setPaused:j,getStyle:()=>"pixel",getUiFont:()=>Vn.uiFont,setUiFont:(f)=>{Vn.uiFont=window.__D95_STYLES__?window.__D95_STYLES__.normalizeUiFont(f):f;Dl("graphics",Vn);H();window._d95SyncFontPicker?.()},setPixelSetting:(k,val)=>{Vn[k]=val;const el=It(k);if(el){el.value=String(val);el.dispatchEvent(new Event("input"))}Dl("graphics",Vn);H();window._d95SyncMenu?.();J(0,!0);Kf(t,a?.lights);q.draw(me,an)}};const __glCtx=i.getContext();let __lastHud=0;function __schedNext(){if(!__d95SwGl){requestAnimationFrame(nt);return}if(__glCtx&&__glCtx.fenceSync){const sync=__glCtx.fenceSync(__glCtx.SYNC_GPU_COMMANDS_COMPLETE,0);__glCtx.flush();const poll=()=>{const st=__glCtx.clientWaitSync(sync,0,0);if(st===__glCtx.TIMEOUT_EXPIRED){setTimeout(poll,5);return}__glCtx.deleteSync(sync);setTimeout(()=>requestAnimationFrame(nt),80)};setTimeout(poll,5)}else setTimeout(()=>requestAnimationFrame(nt),80)}let y=0,Y;function nt(B){
+ try{drawFrame(B)}finally{__schedNext()}
+}
+function drawFrame(B){let $=(B-G)/1e3,Mt=$t($,0,.05);if(G=B,X){Ot.render(Mt);return}
+if(window._d95PhotoActive){window._d95RenderPhoto?.(Mt);return}if(C(),!m){assist.input(t,L,a?.rail?.blocked&&Math.abs(a.rail.dist)<10);
  t.dpsChase=a?.dps?.state==='chase';
  if(offGasHint>0)offGasHint-=Mt;
  if(t.ignitionOff&&!t.disabled&&!t.refueling&&!t.cabin?.starter&&(L.gas>.15||L.brake>.15)&&t.speed<.5&&offGasHint<=0){
   offGasHint=2.8;ot(t.fuel<=0?"Бак пуст — вызовите эвакуатор (R)":"Двигатель выключен · Нажмите I, чтобы завести",2.0);
  }
- for(F=Math.min(F+Mt,le*8);F>=le;){pX=t.x;pZ=t.z;pA=t.angle;pAx=t.ax;pAy=t.ay;pLift=a?a.lift:0;pPitch=a?a.pitch:0;if(a){let ct=a.step(t,L,le);ct&&(M+=ct,pZ+=ct,u.shift(ct),h.shiftDebris(ct),d95ShiftTrafficDebris(ct),midnight.shift(ct))}else s.step(le,t),t.step(L,Vf,c(t)),separateBody(t,()=>0,[]);d95StepTrafficDebris(le,a?a.height:null);ut(),F-=le}if(O(),X){Ot.render(0);__schedNext();return}if(t.disabled&&_t<1){
+ for(F=Math.min(F+Mt,le*8);F>=le;){pX=t.x;pZ=t.z;pA=t.angle;pAx=t.ax;pAy=t.ay;pLift=a?a.lift:0;pPitch=a?a.pitch:0;if(a){let ct=a.step(t,L,le);ct&&(M+=ct,pZ+=ct,u.shift(ct),h.shiftDebris(ct),d95ShiftTrafficDebris(ct),midnight.shift(ct))}else s.step(le,t),t.step(L,Vf,c(t)),separateBody(t,()=>0,[]);d95StepTrafficDebris(le,a?a.height:null);ut(),F-=le}if(O(),X){Ot.render(0);return}if(t.disabled&&_t<1){
  assist.release();cleanView(false);A=0;It("notice").hidden=true;
 }
 if(t.popCd>0)t.popCd-=Mt;if((t.tune.exhaust>=2||t.tune.turbo>=3)&&!t.ignitionOff&&!t.disabled&&t.prevGas>.42&&Math.abs(t.gas)<.12&&t.rpm>3850&&t.popCd<=0){t.popCd=1.35;e.detail?.event("pop");d95Buzz(10);t.sparks.push({x:-.56,y:.22,z:2.42,side:0,forward:-1,speed:5.5,count:4})}t.prevGas=Math.abs(t.gas);if(t.hit>1.35)d95Buzz(Math.min(75,Math.round(18+t.hit*7)));if(!t.disabled&&(t.wear!==_t||t.hit>1)){let ct=t.damage.mounts.filter(vt=>vt>=1).length;if(ct>K||t.wear>_t+.045)ot(ct>K?"Сорваны детали кузова":("Кузов · "+Math.round(100*(1-t.wear))+"%"),1.12);
@@ -12426,10 +12435,11 @@ if(doInterp){
  t.x=pX+(rX-pX)*al;t.z=pZ+(rZ-pZ)*al;t.angle=pA+dA*al;t.ax=pAx+(rAx-pAx)*al;t.ay=pAy+(rAy-pAy)*al;
  if(a){rLift=pLift+(a.lift-pLift)*al;rPitch=pPitch+(a.pitch-pPitch)*al;}
 }
+try{
 a||(n(t),s.draw(Mt,t)),h(t,Mt,a?.height),u(t,Mt,!!a?.flying,a?.height),J(Mt),Kf(t,a?.lights);
 if(a){
  if(!t.crash){h.mesh.position.y+=rLift;h.mesh.rotateX(rPitch);re.bodyY.value+=rLift}
 }else ah();
-if(doInterp){t.x=rX;t.z=rZ;t.angle=rA;t.ax=rAx;t.ay=rAy;}
+}finally{if(doInterp){t.x=rX;t.z=rZ;t.angle=rA;t.ax=rAx;t.ay=rAy;}}
 o(precipitation);midnight(Mt,t,a,e,wSt);if(a){me.background.copy(bgNight).lerp(bgSunset,re.sunset.value*(1-(a.cover||0)));if(re.camView.value>.5){const fH=Math.min(1,re.flurry.value*.88);me.background.lerp(bgFog,fH*.68)}}
-e.play(t);e.detail?.update(t,a);winterSound(e,a?.rail);q.draw(me,an);if(!document.body.classList.contains("clean")&&(B-__lastHud>=30||__lastHud===0)){__lastHud=B;kd(t,p?E[S]:null,a)}}__schedNext()}rt(),It("loader").hidden=!0,nt(G)}try{Lx()}catch(i){console.error(i),It("loader").textContent="\u041E\u0448\u0438\u0431\u043A\u0430 \u0437\u0430\u043F\u0443\u0441\u043A\u0430: "+(i&&i.message||"нужен браузер с WebGL 2")}})();
+e.play(t);e.detail?.update(t,a);winterSound(e,a?.rail);q.draw(me,an);if(!document.body.classList.contains("clean")&&(B-__lastHud>=30||__lastHud===0)){__lastHud=B;kd(t,p?E[S]:null,a)}}}rt(),It("loader").hidden=!0,nt(G)}try{Lx()}catch(i){console.error(i),It("loader").textContent="\u041E\u0448\u0438\u0431\u043A\u0430 \u0437\u0430\u043F\u0443\u0441\u043A\u0430: "+(i&&i.message||"нужен браузер с WebGL 2")}})();
