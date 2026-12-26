@@ -15,7 +15,11 @@ const assert = require('node:assert/strict');
     if(await page.locator('body.one-finger').count()){await tap('#graphics');await tap('#oneFinger');await tap('#back')}
     await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
     await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers[0].models[0].glbState?.mounted);
-    for(const [model,speed] of [[1,40],[0,15],[2,50]]){
+    for(const [model,speed] of [[1,40],[0,15],[2,50],[1,46]]){
+      if(speed===46){
+        await tap("#pause");await tap("#toShop");await tap('[data-vehicle="1"]');await tap("#leave");
+        await page.waitForFunction(()=>window.__D95_DEBUG__.car.tune.vehicle===1);
+      }
       const before=await page.evaluate(([model,speed])=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(), car=d.car,other=road.drivers[0];
         for(let i=0;i<6;i++){other.swap();if(other.model===model)break}

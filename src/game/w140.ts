@@ -16,6 +16,18 @@ function makeAtlas() {
   const colors=['#dddddd','#10131a','#c7ced7','#252936','#384156','#939897','#a00c13','#db7611',
     '#af9172','#6b341e','#6f767d','#272c31','#dcdee2','#f0e8cd','#191f24','#640209'];
   const tasks:Promise<void>[]=[];
+  let leather:HTMLImageElement|undefined;
+  let selected=0;
+  function upholstery(index:number){
+    selected=index;
+    if(!leather)return;
+    albedo.save();
+    albedo.drawImage(leather,0,512,256,256);
+    albedo.globalCompositeOperation='multiply';
+    albedo.fillStyle=['#b99976','#323138','#c7cbd1','#752923','#76452d','#e8dabf','#253644','#244739','#502337','#cf823d'][index];
+    albedo.fillRect(0,512,256,256);
+    albedo.restore();
+  }
   colors.forEach((color,id)=>{
     const x=id%4*256,y=Math.floor(id/4)*256;
     for(const [ctx,c] of [[albedo,color],[mask,id===0?'#ff0000':[2,5,6,7,10,12,13].includes(id)?'#00ff00':'#000'],
@@ -28,7 +40,7 @@ function makeAtlas() {
         img.onload=()=>{
           albedo.save();albedo.drawImage(img,x,y,256,256);
           albedo.globalCompositeOperation='multiply';albedo.fillStyle=['#b99976','#be7650','#abb4bc'][id-8];
-          albedo.fillRect(x,y,256,256);albedo.restore();resolve();
+          albedo.fillRect(x,y,256,256);albedo.restore();if(id===8){leather=img;upholstery(selected)}resolve();
         };
         img.onerror=()=>resolve();
         img.src='/models/w140/'+['leather_white','wood_table_001','metal_plate_03'][id-8]+'.jpg';
@@ -51,11 +63,14 @@ function makeAtlas() {
       albedo.textAlign='center';albedo.fillText('S 600',x+128,y+164,223);
     }
   });
-  return {albedoCanvas:albedo.canvas,maskCanvas:mask.canvas,emissiveCanvas:light.canvas,ready:Promise.all(tasks)};
+  return {albedoCanvas:albedo.canvas,maskCanvas:mask.canvas,emissiveCanvas:light.canvas,ready:Promise.all(tasks),upholstery};
 }
 
 // Design space shares wheel centres and hinges with the deformation rig.
 // The render root applies the actual W140 width and wheelbase.
+function bonnetHeight(x:number,z:number){
+  return .953-.115*Math.max(0,Math.min(1,(-z-.86)/1.32))-.035*(x/.7)**2;
+}
 export function bodyGeometry() {
   const groups=new Map<string,{p:number[],uv:number[],idx:number[]}>();
   function quad(role:string,tile:number,a:Point,b:Point,c:Point,d:Point){
@@ -79,7 +94,7 @@ export function bodyGeometry() {
   const clamp=(x:number)=>Math.max(0,Math.min(x,1));
   const belt=(z:number)=>.928+.096*clamp((z+.86)/2.6)-.115*clamp((-z-.86)/1.32)-.047*clamp((z-1.82)/.62);
   const width=(z:number)=>.864-.107*clamp((-z-1.91)/.31)-.06*clamp((z-2.17)/.28);
-  const hoodY=(x:number,z:number)=>belt(z)+.025-.035*(x/.7)**2;
+  const hoodY=bonnetHeight;
   const axles=[-1.434,1.364];
   const cut=(z:number)=>{
     const dz=Math.min(...axles.map(a=>Math.abs(z-a)));
@@ -139,6 +154,13 @@ export function bodyGeometry() {
   box(inside,1,0,.244,.09,1.42,.079,3.66);
   box(inside,3,0,.853,-.641,1.54,.175,.397);
   box(inside,9,0,.872,-.435,1.434,.071,.038);
+  box(inside,1,-.382,.915,-.302,.056,.065,.292);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,b=a+Math.PI/8;
+    const wheel=(t:number,r:number):Point=>[-.382+Math.sin(t)*r,.97+Math.cos(t)*r,-.245+Math.cos(t)*.04];
+    quad(inside,9,wheel(a,.172),wheel(b,.172),wheel(b,.146),wheel(a,.146));
+  }
+  box(inside,1,-.382,.97,-.245,.285,.052,.031);
   box(inside,9,0,.66,.042,.24,.091,.94);
   box(inside,10,0,.383,-1.455,1.29,.061,1.25);
   box(inside,1,0,.55,1.966,1.286,.082,.762);
@@ -164,6 +186,7 @@ export function bodyGeometry() {
     box(body,0,s*.68,.952,2.12,.07,.082,.617);
   }
   box(body,0,0,.456,-2.15,1.531,.511,.112);
+  box('plate',1,0,.38,-2.277,.53,.145,.013);
   box(body,1,0,.652,-2.186,1.521,.302,.05);
   box(body,0,0,.42,2.359,1.596,.429,.142);
   box('trunk',0,0,.795,2.399,.778,.398,.066);
@@ -172,7 +195,7 @@ export function bodyGeometry() {
   box('trunk',14,-.281,.927,2.437,.141,.041,.012);
   for(const s of [-1,1]){
     box(head,5,s*.547,.666,-2.22,.334,.215,.033);
-    box(head,7,s*.754,.667,-2.199,.079,.207,.083);
+    box(body,7,s*.754,.667,-2.199,.079,.207,.083);
     box(head,5,s*.788,.664,-2.128,.051,.197,.123);
     box(body,0,s*.561,.518,-2.222,.379,.07,.046);
     box(body,0,s*.584,.796,-2.209,.432,.037,.059);
@@ -193,8 +216,8 @@ function star(acc:MeshAcc,x:number,y:number,z:number,r:number,mat:AeroMatTag='ch
   const p=(a:number,k:number):Point=>[x+Math.sin(a)*r*k,y+Math.cos(a)*r*k,z];
   for(let j=0;j<24;j++){
     const a=Math.PI*j/12,b=a+Math.PI/12;
-    acc.addQuad(mat,p(a,1),p(b,1),p(b,.88),p(a,.88));
-    if(j%8===0) acc.addQuad(mat,p(a-.98,.17),p(a,.99),p(a+.98,.17),[x,y,z]);
+    acc.addQuad(mat,p(a,1),p(b,1),p(b,.805),p(a,.805));
+    if(j%8===0) acc.addQuad(mat,p(a-1,.22),p(a,.99),p(a+1,.22),[x,y,z]);
   }
 }
 function grille(i:number){
@@ -219,7 +242,7 @@ function grille(i:number){
     star(a,0,.665,z-.038,.11,metal);
   }else{
     a.addBox(metal,0,.846,-2.176,.024,.04,.021);
-    star(a,0,.909,-2.176,.051,metal);
+    star(a,0,.919,-2.176,.061,metal);
   }
   return a.finish();
 }
@@ -242,7 +265,7 @@ function front(i:number){
     if(i===7||i===9)a.addBox('carbon',s*.759,.204,-2.232,.106,.027,.214,0,-s*.25);
   }
   if(i>0)addFrontLip(a,i===2||i===4||i>=7?'carbon':i===6?'chrome':'body',.112,lip-.016,lip+.012);
-  for(let j=-1;j<=1;j++)a.addBox(i===6?'chrome':'titanium',0,.25+j*.022,-2.284,.668,.008,.01);
+  for(let j=-1;j<=1;j++)a.addBox(i===6?'chrome':'black',0,.25+j*.022,-2.284,.668,.008,.01);
   return a.finish();
 }
 function rear(i:number){
@@ -258,7 +281,7 @@ function rear(i:number){
 function engine(stage:number){
   const a=new MeshAcc();
   a.addBox('black',0,.466,-1.444,1.408,.215,1.259);
-  a.addBox('titanium',0,.609,-1.432,.594,.227,.804);
+  a.addBox('black',0,.609,-1.432,.594,.227,.804);
   a.addBox('black',0,.753,-1.423,.157,.069,.737);
   for(const s of [-1,1]){
     a.addBox('black',s*.314,.649,-1.432,.159,.143,.809,0,0,s*.24);
@@ -266,7 +289,7 @@ function engine(stage:number){
     a.addBox('black',s*.527,.598,-1.728,.201,.206,.378);
     for(let j=0;j<6;j++){
       a.addBox('chrome',s*.177,.727,-1.745+j*.12,.205,.096,.082,0,0,-s*.29);
-      a.addBox('titanium',s*.532,.706,-1.85+j*.05,.156,.015,.026);
+      a.addBox('black',s*.532,.706,-1.85+j*.05,.156,.015,.026);
     }
     a.addTubeZ(stage?'chrome':'black',s*.493,.638,-1.589,-1.019,.053,.071,12,0,s*.19);
     if(stage>=3)a.addTubeZ('gold',s*.438,.654,-1.368,-1.233,.089,.075);
@@ -295,11 +318,25 @@ function rims(style:number,s:number,base:D95BodyKitAPI):PartBuffer[]{
 export function installW140(base:D95BodyKitAPI){
   const kit:D95BodyKitAPI={...base, buildFrontBumper:front, buildRearBumper:rear, buildGrilleAddon:grille,
     buildEngineBay:engine, buildRimStyle:(i,s)=>rims(i,s,base),
+    buildHoodAddon(i){
+      const parts=base.buildHoodAddon(i);
+      for(const part of parts){
+        const p=part.positions;
+        for(let j=0;j<p.length;j+=3)p[j+1]+=bonnetHeight(p[j],p[j+2])-base.e34HoodY(p[j],p[j+2]);
+        part.normals=computeVertexNormals(p,part.indices);
+      }
+      return parts;
+    },
     buildSideSkirts(i){
       const a=new MeshAcc();
       for(const s of [-1,1]){
         a.addBox(i===0?'trim':'body',s*.843,.366,-.031,.052,.278,1.989);
         a.addBox('chrome',s*.872,.497,-.031,.012,.014,1.989);
+        const panel=i===0?'trim':'body';
+        a.addBox(panel,s*.84,.365,-1.93,.052,.247,.209);
+        a.addBox(panel,s*.84,.365,1.987,.052,.26,.47);
+        a.addBox(panel,s*.825,.365,2.302,.059,.26,.169,0,-s*.179);
+        a.addBox('chrome',s*.868,.497,1.98,.01,.014,.46);
         for(const z of [-.812,.244,.949])a.addBox('black',s*.871,.364,z,.007,.258,.008);
       }
       return [...a.finish(),...base.buildSideSkirts(i)];

@@ -1,7 +1,8 @@
 import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.ts';
 
 export interface TuneState {
-  vehicle?: number;
+  vehicle: number;
+  leather: number;
   // Visual variants are append-only so saved cars keep their original parts.
   frontBumper: number;
   skirts: number;
@@ -221,7 +222,7 @@ export const NEON_OPTIONS: NeonOption[] = [
 ];
 
 export const DEFAULT_M5_TUNE: TuneState = {
-  vehicle: 0,
+  vehicle: 0, leather: 0,
   frontBumper: 0, // M5 OEM
   skirts: 0,      // M5 Silver lower aero skirts
   rearBumper: 0,  // M5 Diffuser
@@ -397,10 +398,15 @@ const s600Names:Record<string,string[]> = {
   grille:['Классика W140','Графит','AMG · 3 планки','Carbon Sport','Золото ’95','В цвет кузова','Diplomat','Купе SEC','Тёмный хром','Вертикальная'],
   rims:['AMG Monoblock II','BBS RS','TE37','Пять лучей','Meister S1','Superturismo','Турбина 20','Классика · 8 окон','Четыре луча','Семь пар'],
 };
-export const W140_TABS=TUNE_TABS.map(tab=>({...tab,items:tab.items.map(item=>({...item,
+export const W140_TABS:TuneTabSpec[]=TUNE_TABS.map(tab=>({...tab,items:tab.items.map(item=>({...item,
   values:s600Names[item.key]??item.values.map(v=>v.replace('BMW M-Полосы','Триколор').replace(/M5|М5/g,'W140')
     .replace('M-Tech','AMG').replace('M3 E30','DTM').replace('M3','GT').replace('Alpina','Aero').replace('Hamann','Sport'))
 }))}));
+
+W140_TABS.find(t=>t.id==='paint')!.items.push({
+  key:'leather',label:'Кожа салона',camPreset:'side',
+  values:['Песочный','Антрацит','Светло-серый','Бордо','Орех','Слоновая кость','Тёмно-синий','Малахит','Слива','Коньяк'],
+});
 
 export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
   const merged: TuneState = { ...(raw?.vehicle===1?DEFAULT_W140_TUNE:DEFAULT_M5_TUNE) };
@@ -412,7 +418,7 @@ export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
     return Math.max(0, Math.min(max, Math.floor(n)));
   };
 
-  for (const tab of TUNE_TABS) {
+  for (const tab of merged.vehicle===1 ? W140_TABS : TUNE_TABS) {
     for (const { key, values } of tab.items) {
       if (key === 'plateNum' || key === 'plateReg') continue;
       merged[key] = clampIdx(raw[key], values.length - 1, merged[key]);
