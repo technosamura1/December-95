@@ -390,6 +390,7 @@ export const DEFAULT_W140_TUNE: TuneState = {
   ...DEFAULT_M5_TUNE, vehicle:1, engine:0, rideHeight:1, tint:2, spacers:0,
   plateNum:'С 600 СС', plateReg:'78',
 };
+
 const engines=[394,425,455,510,555,610];
 const s600Names:Record<string,string[]> = {
   engine:['M120 6.0','M120 Sport','V12 6.5','V12 7.0','V12 7.3','V12 7.3 RS'].map((name,i)=>name+' · '+engines[i]+' л.с.'),
@@ -398,11 +399,10 @@ const s600Names:Record<string,string[]> = {
   grille:['Классика W140','Графит','AMG · 3 планки','Carbon Sport','Золото ’95','В цвет кузова','Diplomat','Купе SEC','Тёмный хром','Вертикальная'],
   rims:['AMG Monoblock II','BBS RS','TE37','Пять лучей','Meister S1','Superturismo','Турбина 20','Классика · 8 окон','Четыре луча','Семь пар'],
 };
+
 export const W140_TABS:TuneTabSpec[]=TUNE_TABS.map(tab=>({...tab,items:tab.items.map(item=>({...item,
   values:s600Names[item.key]??item.values.map(v=>v.replace('BMW M-Полосы','Триколор').replace(/M5|М5/g,'W140')
-    .replace('M-Tech','AMG').replace('M3 E30','DTM').replace('M3','GT').replace('Alpina','Aero').replace('Hamann','Sport'))
-}))}));
-
+    .replace('M-Tech','AMG').replace('M3 E30','DTM').replace('M3','GT').replace('Alpina','Aero').replace('Hamann','Sport'))}))}));
 W140_TABS.find(t=>t.id==='paint')!.items.push({
   key:'leather',label:'Кожа салона',camPreset:'side',
   values:['Песочный','Антрацит','Светло-серый','Бордо','Орех','Слоновая кость','Тёмно-синий','Малахит','Слива','Коньяк'],
@@ -429,7 +429,6 @@ export function normalizeTuneState(raw?: Partial<TuneState> | null): TuneState {
   merged.plateNum = formattedPlate.number;
   merged.plateReg = formattedPlate.region;
   merged.kit = merged.frontBumper !== 1 || merged.skirts !== 1 ? 1 : 0;
-
   return merged;
 }
 
@@ -457,6 +456,7 @@ export function computePerformanceStats(tune: TuneState): PerformanceStats {
   const nosPower = [0, 0.22, 0.34, 0.46][tune.nos];
   const nosSpeedKmh = 12 * tune.nos;
   const topSpeedKmh = Math.round(merc ? 250 + (hp - 394) * .175 : 218 + (hp - 192) * 0.22);
+
   const accel = Math.min(100, Math.round((merc?28:35) + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
   const topSpeed = Math.min(100, Math.round(38 + ((topSpeedKmh - 218) / 125) * 62));
   const handling = Math.min(100, Math.round((merc?43:50) + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
@@ -482,7 +482,6 @@ export function computePerformanceStats(tune: TuneState): PerformanceStats {
   if (tune.headlights > 0 || tune.taillights > 0) stars += 0.5;
   if (tune.tint >= 2) stars += 0.3;
   if (tune.rideHeight >= 2 || tune.camber >= 1) stars += 0.5;
-
   const visualStars = Math.min(10, Math.round(stars * 10) / 10);
 
   return {

@@ -147,6 +147,7 @@ it('both rocker flanges reach under the doors across the full sill', () => {
     }
   }
 });
+
 it('loft end caps and side faces have consistent winding', () => {
   for (const component of [...buildSideSkirts(0), ...buildFrontBumper(0), ...buildRearBumper(0)]) {
     // Boxes split vertices at hard normals. Compare edges in position space.

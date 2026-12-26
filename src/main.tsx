@@ -5,6 +5,7 @@ import { installE34AssetLoader } from './game/e34TextureEnhancer.ts';
 import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.ts';
 import { installE34LiveFeatures } from './game/e34LiveFeatures.ts';
 import { installWorldStockAssetLoader } from './game/worldStockAssets.ts';
+import { installVisualAtmosphere } from './game/visualAtmosphere.ts';
 import {
   deformGlbBuffer,
   deformCarVertex,
@@ -36,13 +37,14 @@ import {
 } from './game/visualStyles.ts';
 
 // Install upgraded vehicle handling, winter ABS, drift stabilization, NFSU2 tuning catalog,
-// real E34 GLB loader, contour-fitted 3D body kit/wheels builder, live E34 effects, Poly Haven stock PBR textures + Soviet 90s traffic GLBs, and destructibility physics
+// real E34 GLB loader, contour-fitted 3D body kit/wheels builder, live E34 effects, Poly Haven stock PBR textures + Soviet 90s traffic GLBs, visual atmosphere & garage bay, and destructibility physics
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
 installW140(installE34BodyKitBuilder());
 installE34LiveFeatures();
 installWorldStockAssetLoader();
+installVisualAtmosphere();
 (window as unknown as Record<string, unknown>).__D95_STYLES__ = {
   ALLOWED_STYLE_IDS,
   ALLOWED_UI_FONT_IDS,

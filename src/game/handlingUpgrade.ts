@@ -54,7 +54,6 @@ export interface YawStabilizeInput {
 export const ARCADE_RESPONSE = 1.20;
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
-
 const moveToward = (cur: number, target: number, maxDelta: number): number =>
   cur + clamp(target - cur, -maxDelta, maxDelta);
 
@@ -80,8 +79,8 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
     dt,
   } = inp;
 
-  // Smooth nonlinear input curve for precision near center while preserving full lock
-  const shapedTurn = Math.sign(rawTurn) * (0.28 * Math.abs(rawTurn) + 0.72 * Math.pow(Math.abs(rawTurn), 1.38));
+  // Non-linear progressive steering curve: gentle near center for highway precision, full lock on hold
+  const shapedTurn = Math.sign(rawTurn) * (0.64 * Math.abs(rawTurn) + 0.36 * Math.pow(Math.abs(rawTurn), 1.38));
 
   // Drift angle detection when moving forward
   const driftSignal = clamp((lateralSpeed * rawTurn - 0.4) * 0.34, 0, 1) * clamp(forwardSpeed * 0.25, 0, 1);
@@ -112,8 +111,8 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
   const reversingSteer = targetSteer * currentSteer <= 0;
   const baseRate = reversingSteer ? 4.4 : 2.35 + driftSignal * 1.65;
   const rate = (baseRate * ARCADE_RESPONSE * steering) / (1 + speed * 0.042);
-
   const nextSteer = moveToward(currentSteer, targetSteer, dt * rate);
+
   return { targetSteer, nextSteer, counterSteerAmt };
 }
 
@@ -154,7 +153,6 @@ export function computeAbsBraking(inp: AbsBrakeInput): AbsBrakeOutput {
     : 0.90;
 
   const frontLongForce = clamp(-rawBrakeForce * 0.63, -frontMaxForce * absCap, frontMaxForce * absCap);
-
   const rearCap = handbrake > 0.15 ? 0.92 : absActive ? 0.79 + (brakeMult - 1) * 0.13 : 0.91;
   const rearLongForce = clamp(
     motorForce * (1 - handbrake) - rawBrakeForce * 0.37 - handbrake * rearMaxForce * dirSign,
@@ -179,6 +177,7 @@ export function computeYawStabilization(inp: YawStabilizeInput): number {
   const excessSlip = Math.max(0, Math.abs(rearSlipAngle) - (0.40 + 0.14 * drift));
   const spinCatchGain = 1180 * ARCADE_RESPONSE * (1 - 0.42 * drift);
   const movingFwd = clamp(forwardSpeed / 6.0, 0, 1);
+
   // Don't fight intentional handbrake J-turns at low speed
   const handSuppression = 1 - handbrake * 0.72;
   const spinCatch = -Math.sign(yawRate) * Math.min(Math.abs(yawRate), 2.5) * excessSlip * spinCatchGain * movingFwd * handSuppression;

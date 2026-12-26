@@ -53,7 +53,6 @@ describe('DECEMBER 95 NFSU2 / Most Wanted Tuning Catalog', () => {
     const oem = computePerformanceStats(DEFAULT_M5_TUNE);
     const mw = computePerformanceStats(normalizeTuneState({engine:5,turbo:5,exhaust:9,spoiler:9,widebody:9,hood:9,rims:9,livery:9,roofScoop:9,grille:9}));
     const nfsu2 = computePerformanceStats(normalizeTuneState({engine:5,turbo:4,exhaust:8}));
-
     assert.equal(oem.hp, 315);
     assert.ok(mw.hp > 700, 'Top engine with full boost should exceed 700 hp');
     assert.ok(nfsu2.hp > 650, 'Stage 2 should exceed 650 hp');
