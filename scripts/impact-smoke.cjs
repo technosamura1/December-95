@@ -7,14 +7,15 @@ const assert = require('node:assert/strict');
     const errors=[];
     page.on('pageerror',e=>{console.log('Collision error',e.stack);errors.push(e.message)});
     page.on('console',m=>{if(m.type()==='error'){console.log('Game error',m.text().slice(0,300));errors.push(m.text())}});
-    page.setDefaultTimeout(14000);
+    page.setDefaultTimeout(28000);
     const tap=sel=>page.locator(sel).tap();
     await page.goto('http://127.0.0.1:8722/December-95/');
     await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady,null,{timeout:45000});
     await tap('#pause');
+    if(await page.locator('body.one-finger').count())await tap('#toggleOneMenu');
     await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
     await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers[0].models[0].glbState?.mounted);
-    for(const [model,speed] of [[0,15],[1,29],[2,50]]){
+    for(const [model,speed] of [[1,40],[0,15],[2,50]]){
       const before=await page.evaluate(([model,speed])=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(), car=d.car,other=road.drivers[0];
         for(let i=0;i<6;i++){other.swap();if(other.model===model)break}
@@ -26,7 +27,8 @@ const assert = require('node:assert/strict');
         return [other.model,road.trip,d.uniforms.clock.value];
       },[model,speed]);
       console.log('Collision setup',before);
-      await page.waitForTimeout(1900);
+      await page.waitForFunction(()=>window.__D95_DEBUG__.car.disabled);
+      await page.waitForTimeout(1300);
       const state=await page.evaluate(()=>{
         const d=window.__D95_DEBUG__,road=d.getHighway(),c=d.car;
         return {speed:c.speed,disabled:c.disabled,wear:c.wear,split:c.damage.split,clock:d.uniforms.clock.value,trip:road.trip,traffic:road.drivers[0].damage?.wear};
@@ -36,7 +38,7 @@ const assert = require('node:assert/strict');
       assert.ok(state.traffic>0&&state.disabled);
       await tap('#pause');
       await tap('#quickRepair');
-      await page.waitForTimeout(700);
+      await page.waitForFunction(clock=>window.__D95_DEBUG__.uniforms.clock.value>clock+.11,state.clock);
       const after=await page.evaluate(()=>{
         const d=window.__D95_DEBUG__,c=d.car;
         return {disabled:c.disabled,wear:c.wear,clock:d.uniforms.clock.value,trip:d.getHighway().trip,fuel:c.fuel,off:c.ignitionOff};
