@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [w140-assets]
+    paths-ignore: [".github/workflows/s600-sources.yml"]
 permissions:
   contents: read
 jobs:
