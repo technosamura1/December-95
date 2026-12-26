@@ -54,10 +54,85 @@ export function computeYawStabilization(inp) {
 }
 export function installHandlingUpgrade() {
     const api = {
+        createWheelRig,
+        stepWheels,
+        axleForce,
         computeSteeringAssist,
         computeAbsBraking,
         computeYawStabilization
     };
     window.__D95_UPGRADE__ = api;
     return api;
+}
+export function createWheelRig() {
+    const wheels = Array.from({
+        length: 4
+    }, ()=>({
+            x: 0,
+            z: 0,
+            distance: 0,
+            kind: '',
+            rut: 0,
+            mu: 0,
+            load: 1,
+            travel: 0,
+            velocity: 0,
+            capacity: 0
+        }));
+    return {
+        wheels,
+        front: 0,
+        rear: 0,
+        yaw: 0,
+        drag: 0,
+        heave: 0,
+        pitch: 0,
+        roll: 0
+    };
+}
+export function stepWheels(rig, car, sample, sin, cos, front, rear, speed, heavy, dt) {
+    const d = car.damage;
+    const lateral = clamp(car.ay * (heavy ? .074 : .067), -.62, .62);
+    const transfer = clamp(car.ax * .038, -.3, .3);
+    const track = heavy ? .79 : .755;
+    rig.drag = rig.yaw = 0;
+    for(let j = 0; j < 4; j++){
+        const w = rig.wheels[j], side = j < 2 ? -1 : 1, axle = j % 2 ? -rear : front;
+        w.x = car.x + sin * axle + cos * side * track;
+        w.z = car.z - cos * axle + sin * side * track;
+        w.distance = -w.z;
+        w.kind = '';
+        w.rut = 0;
+        w.mu = sample(w.x, w.z, w);
+        const rough = w.kind === 'snow' ? .036 : w.kind === 'rut' ? .018 : .004;
+        const s = w.distance;
+        const seam = Math.max(0, 1 - Math.abs(s - Math.round(s / 47) * 47) / .64);
+        const ground = rough * (Math.sin(s * 1.91 + w.x) + .47 * Math.sin(s * 5.2 - w.x)) + .028 * seam * seam - w.rut * .031;
+        const load = (1 - side * lateral) * (1 + (j % 2 ? transfer : -transfer));
+        const target = ground - (load - 1) * .046 - d.strut[j] * .041 - (d.lost[j] ? .122 : d.flat[j] ? .064 : 0);
+        const spring = (heavy ? 248 : 330) * (1 - .5 * d.strut[j]);
+        const damping = (heavy ? 18 : 23) * (1 - .72 * d.strut[j]);
+        const accel = spring * (target - w.travel) - damping * w.velocity;
+        w.velocity += accel * dt;
+        w.travel = clamp(w.travel + dt * w.velocity, -.19, .145);
+        w.load = clamp(1 - side * lateral + accel * .015, .18, 1.84);
+        w.capacity = w.mu * w.load * (d.lost[j] ? .055 : d.flat[j] ? .48 : 1 - d.strut[j] * .19);
+        const drag = (d.lost[j] ? 1700 : d.flat[j] ? 410 : 0) + d.strut[j] * 96;
+        rig.drag += drag;
+        rig.yaw += side * drag * track;
+    }
+    const [a, b, c, dw] = rig.wheels;
+    rig.front = (a.capacity + c.capacity) * .5;
+    rig.rear = (b.capacity + dw.capacity) * .5;
+    rig.heave = (a.travel + b.travel + c.travel + dw.travel) * .25;
+    rig.pitch = (a.travel + c.travel - b.travel - dw.travel) / (2 * (front + rear));
+    rig.roll = (c.travel + dw.travel - a.travel - b.travel) / (4 * track);
+    rig.yaw *= clamp(speed, -1, 1);
+    return rig;
+}
+export function axleForce(rig, axle, force, slip, max, longitudinal, stiffness) {
+    const a = rig.wheels[axle], b = rig.wheels[axle + 2];
+    const left = a.capacity / Math.max(.001, a.capacity + b.capacity);
+    rig.yaw += longitudinal * (2 * left - 1) * .54;
+    return force(slip, max * left, longitudinal * left, stiffness * .5) + force(slip, max * (1 - left), longitudinal * (1 - left), stiffness * .5);
 }
