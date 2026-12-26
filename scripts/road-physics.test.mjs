@@ -1,0 +1,104 @@
+// Node 24: exercise the shipped integrator without a canvas or a replacement physics model.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import * as tuning from '../src/game/tuningCatalog.ts';
+import * as handling from '../src/game/handlingUpgrade.ts';
+import { parseGlb } from '../src/game/glbParser.ts';
+import { deformGlbBuffer } from '../src/game/destructibility.ts';
+
+const engine = readFileSync('public/december95-engine.js', 'utf8');
+const start = engine.indexOf('var $t=(i,t=0,e=1)');
+const end = engine.indexOf(';var ih={source:', start);
+const curve = engine.match(/var er=i=>[^;]+;/);
+assert.ok(start >= 0 && end > start && curve);
+const clock = { value: 0 };
+const Car = vm.runInNewContext(engine.slice(start, end) + ';' + curve[0] + 'ml', {
+  window: { __D95_TUNE__: tuning, __D95_UPGRADE__: handling },
+  Sh: () => ({}), re: { clock },
+});
+function drive(parts, friction = 0.81) {
+  const car = new Car(0, 0, 0);
+  Object.assign(car.tune, parts);
+  car.reset(0, 0, 0);
+  const surface = () => friction;
+  function step(frames, input, obstacles = []) {
+    const pedals = { gas: 0, brake: 0, hand: false, turn: 0, ...input };
+    for (let i = 0; i < frames; i++) {
+      clock.value += 1 / 120;
+      car.step(pedals, surface, obstacles);
+    }
+    assert.ok([car.x, car.z, car.angle, car.speed, car.yaw].every(Number.isFinite));
+  }
+  return { car, step };
+}
+
+test('six engines use garage speeds, including below and above the old limit', () => {
+  let last = 0;
+  for (let engine = 0; engine < 6; engine++) {
+    const {car, step} = drive({ engine, nos: 3 });
+    const top = tuning.computePerformanceStats(car.tune).topSpeedKmh;
+    assert.ok(top > last);
+    last = top;
+    car.vz = -(top - 4) / 3.6;
+    step(600, {gas: 1});
+    assert.ok(Math.abs(car.speed * 3.6 - top) < 0.1);
+    step(150, {gas: 1, nos: true});
+    assert.ok(car.speed * 3.6 > top + 1);
+    step(700, {gas: 1});
+    assert.equal(car.nosActive, false);
+    assert.ok(Math.abs(car.speed * 3.6 - top) < 0.1);
+  }
+});
+
+test('brake upgrades shorten stopping distance with ABS', () => {
+  let previous = Infinity;
+  for (let brakes = 0; brakes <= 3; brakes++) {
+    const {car, step} = drive({ brakes });
+    car.vz = -100 / 3.6;
+    for (let i = 0; car.vz < -0.35 && i < 1400; i++) step(1, {brake: 1});
+    assert.ok(car.speed < 0.36 && -car.z < previous);
+    previous = -car.z;
+  }
+});
+
+test('studs bite on ice, camber increases side slip and drift tires add rotation', () => {
+  function launch(tires) {
+    const {car, step} = drive({tires}, 0.25);
+    step(360, {gas: 1});
+    return car.speed;
+  }
+  assert.ok(launch(1) > launch(0) && launch(0) > launch(2));
+  function slide(camber, tires) {
+    const {car, step} = drive({camber, tires});
+    car.vz = -20;
+    step(120, {gas: 0.55, turn: 0.5});
+    return Math.abs(car.side);
+  }
+  assert.ok(slide(5, 0) > slide(1, 0) * 1.2);
+  assert.ok(slide(3, 3) > slide(3, 0));
+});
+
+test('wall impact deforms the actual E34 body, disables propulsion and repair restores vertices', () => {
+  const {car, step} = drive({engine: 5});
+  car.vz = -55;
+  step(1, {}, [{x: 0, z: -3.2, w: 8, h: 0.6, c: 1, s: 0, bound: 10}]);
+  assert.ok(car.disabled && car.damage.split && car.damage.dents.length > 0);
+  const body = parseGlb(readFileSync('public/models/e34/e34-body.glb'));
+  const original = body.primitives.find(p => p.materialName === 'body-white' && p.nodeName === 'e34-body-17').positions;
+  const moved = new Float32Array(original.length);
+  const wear = new Float32Array(original.length / 3);
+  assert.ok(deformGlbBuffer(original, moved, wear, car.damage));
+  assert.ok(moved.every(Number.isFinite) && wear.some(x => x > 0));
+  assert.ok(moved.some((n,i) => Math.abs(n-original[i]) > 0.1));
+  car.vx = car.vz = 0;
+  step(120, {gas: 1});
+  assert.equal(car.speed, 0);
+  car.repair();
+  assert.equal(deformGlbBuffer(original, moved, wear, car.damage), false);
+  assert.deepEqual(moved, original);
+  assert.ok(wear.every(x => x === 0));
+  step(120, {gas: 1});
+  assert.ok(car.speed > 1);
+});

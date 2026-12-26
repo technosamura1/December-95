@@ -1,17 +1,8 @@
 export type VisualStyleId = 'pixel';
 export type QualityId = 'low' | 'medium' | 'high';
 export type PixelDensityId = 'chunky' | 'classic' | 'fine' | 'ultra';
-export type PixelPaletteId = 'winter95' | 'neonoir' | 'amber' | 'frost';
 export type PixelDepthId = '12bit' | '16bit' | '24bit';
 export type UiFontId = 'departure' | 'pixellari' | 'terminus' | 'ark' | 'tiny5';
-
-export interface PixelPaletteMeta {
-  id: PixelPaletteId;
-  index: number;
-  label: string;
-  shortLabel: string;
-  photoLabel: string;
-}
 
 export interface UiFontMeta {
   id: UiFontId;
@@ -23,7 +14,6 @@ export interface UiFontMeta {
 
 export interface PixelGraphicsSettings {
   pixelDensity: PixelDensityId;
-  pixelPalette: PixelPaletteId;
   pixelDepth: PixelDepthId;
   pixelDither: number;     // 0..150 (default 100)
   pixelOutline: number;    // 0..150 (default 100)
@@ -34,7 +24,6 @@ export interface PixelGraphicsSettings {
 
 export const DEFAULT_PIXEL_SETTINGS: Readonly<PixelGraphicsSettings> = {
   pixelDensity: 'classic',
-  pixelPalette: 'winter95',
   pixelDepth: '16bit',
   pixelDither: 100,
   pixelOutline: 100,
@@ -49,71 +38,39 @@ export const UI_FONTS: readonly UiFontMeta[] = [
     name: 'Departure Mono',
     tag: 'Лоу-фай моно · 11px',
     cssFamily: "'Departure Mono', monospace",
-    sample: "Зима ’95 · BMW E34 · Продолжить",
+    sample: "Декабрь · BMW E34 · Продолжить",
   },
   {
     id: 'pixellari',
     name: 'Pixellari Cyrillic',
     tag: 'Игровой ретро · 16px',
     cssFamily: "'PixCyrillic', monospace",
-    sample: "Зима ’95 · BMW E34 · Продолжить",
+    sample: "Декабрь · BMW E34 · Продолжить",
   },
   {
     id: 'terminus',
     name: 'Terminus',
     tag: 'Терминал 90-х · Чёткий',
     cssFamily: "'Terminus', monospace",
-    sample: "Зима ’95 · BMW E34 · Продолжить",
+    sample: "Декабрь · BMW E34 · Продолжить",
   },
   {
     id: 'ark',
     name: 'Ark Pixel 12',
     tag: 'Hi-Bit готика · 12px',
     cssFamily: "'Ark Pixel 12', monospace",
-    sample: "Зима ’95 · BMW E34 · Продолжить",
+    sample: "Декабрь · BMW E34 · Продолжить",
   },
   {
     id: 'tiny5',
     name: 'Tiny5',
     tag: 'Цифровой LCD · 5px',
     cssFamily: "'Tiny5', monospace",
-    sample: "Зима ’95 · BMW E34 · Продолжить",
-  },
-] as const;
-
-export const PIXEL_PALETTES: readonly PixelPaletteMeta[] = [
-  {
-    id: 'winter95',
-    index: 0,
-    label: "Зима '95",
-    shortLabel: "Зима '95",
-    photoLabel: "ПИКСЕЛЬ · ЗИМА '95",
-  },
-  {
-    id: 'neonoir',
-    index: 1,
-    label: 'Нео-Нуар',
-    shortLabel: 'Нео-Нуар',
-    photoLabel: 'ПИКСЕЛЬ · НЕО-НУАР',
-  },
-  {
-    id: 'amber',
-    index: 2,
-    label: "Закат '95",
-    shortLabel: "Закат '95",
-    photoLabel: "ПИКСЕЛЬ · ЗАКАТ '95",
-  },
-  {
-    id: 'frost',
-    index: 3,
-    label: 'Ледяная ночь',
-    shortLabel: 'Мороз',
-    photoLabel: 'ПИКСЕЛЬ · ЛЕДЯНАЯ НОЧЬ',
+    sample: "Декабрь · BMW E34 · Продолжить",
   },
 ] as const;
 
 export const ALLOWED_STYLE_IDS: readonly VisualStyleId[] = ['pixel'] as const;
-export const ALLOWED_PALETTE_IDS: readonly PixelPaletteId[] = ['winter95', 'neonoir', 'amber', 'frost'] as const;
 export const ALLOWED_DENSITY_IDS: readonly PixelDensityId[] = ['chunky', 'classic', 'fine', 'ultra'] as const;
 export const ALLOWED_DEPTH_IDS: readonly PixelDepthId[] = ['12bit', '16bit', '24bit'] as const;
 export const ALLOWED_UI_FONT_IDS: readonly UiFontId[] = ['departure', 'pixellari', 'terminus', 'ark', 'tiny5'] as const;
@@ -151,13 +108,6 @@ export function normalizePixelDensity(value: unknown, legacyQuality?: unknown): 
   return 'classic';
 }
 
-export function normalizePixelPalette(value: unknown): PixelPaletteId {
-  if (value === 'winter95' || value === 'neonoir' || value === 'amber' || value === 'frost') {
-    return value;
-  }
-  return 'winter95';
-}
-
 export function normalizePixelDepth(value: unknown): PixelDepthId {
   if (value === '12bit' || value === '16bit' || value === '24bit') {
     return value;
@@ -175,7 +125,6 @@ export function normalizePixelSettings(raw?: Partial<Record<string, unknown>>): 
   const r = raw || {};
   return {
     pixelDensity: normalizePixelDensity(r.pixelDensity, r.quality),
-    pixelPalette: normalizePixelPalette(r.pixelPalette),
     pixelDepth: normalizePixelDepth(r.pixelDepth),
     pixelDither: clampNum(r.pixelDither, 0, 150, DEFAULT_PIXEL_SETTINGS.pixelDither),
     pixelOutline: clampNum(r.pixelOutline, 0, 150, DEFAULT_PIXEL_SETTINGS.pixelOutline),
@@ -185,25 +134,6 @@ export function normalizePixelSettings(raw?: Partial<Record<string, unknown>>): 
   };
 }
 
-export function cyclePixelPalette(current: unknown): PixelPaletteId {
-  const safe = normalizePixelPalette(current);
-  const idx = ALLOWED_PALETTE_IDS.indexOf(safe);
-  return ALLOWED_PALETTE_IDS[(idx + 1) % ALLOWED_PALETTE_IDS.length];
-}
-
-export function getPaletteMeta(value: unknown): PixelPaletteMeta {
-  const id = normalizePixelPalette(value);
-  return PIXEL_PALETTES.find((p) => p.id === id) ?? PIXEL_PALETTES[0];
-}
-
-export function getStyleMeta(palette?: unknown): PixelPaletteMeta {
-  return getPaletteMeta(palette);
-}
-
-/**
- * Driving camera is permanently locked to isometric view.
- * (Garage turntable and Photo Mode maintain their own dedicated orbital cameras.)
- */
 export function normalizeCameraMode(_value?: unknown): 'iso' {
   return 'iso';
 }
@@ -247,7 +177,6 @@ export function computeRenderTargetSize(
 }
 
 export interface PixelShaderUniformValues {
-  paletteId: number;
   ditherAmt: number;
   outlineAmt: number;
   bloomAmt: number;
@@ -260,11 +189,9 @@ export function computePixelShaderParams(
   raw?: Partial<Record<string, unknown>>
 ): PixelShaderUniformValues {
   const s = normalizePixelSettings(raw);
-  const pal = getPaletteMeta(s.pixelPalette);
   const colorSteps = s.pixelDepth === '12bit' ? 10 : s.pixelDepth === '24bit' ? 28 : 16;
   const lumaSteps = s.pixelDepth === '12bit' ? 9 : s.pixelDepth === '24bit' ? 24 : 14;
   return {
-    paletteId: pal.index,
     ditherAmt: s.pixelDither / 100,
     outlineAmt: s.pixelOutline / 100,
     bloomAmt: s.pixelBloom / 100,

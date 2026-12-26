@@ -1,5 +1,3 @@
-export type DriveMode = 'normal' | 'winter' | 'sport';
-
 export interface SteerAssistInput {
   rawTurn: number;
   speed: number;
@@ -8,7 +6,8 @@ export interface SteerAssistInput {
   yawRate: number;
   rearGrip: number;
   handbrake: number;
-  driveMode: DriveMode;
+  drift: number;
+  steering: number;
   wheelDamageFrontMax: number;
   wheelPull: number;
   wheelShudder: number;
@@ -32,7 +31,7 @@ export interface AbsBrakeInput {
   mass: number;
   surfaceMu: number;
   clock: number;
-  driveMode: DriveMode;
+  brakeMult: number;
 }
 
 export interface AbsBrakeOutput {
@@ -49,8 +48,10 @@ export interface YawStabilizeInput {
   rearSlipAngle: number;
   handbrake: number;
   gas: number;
-  driveMode: DriveMode;
+  drift: number;
 }
+
+export const ARCADE_RESPONSE = 1.20;
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
@@ -71,7 +72,7 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
     yawRate,
     rearGrip,
     handbrake,
-    driveMode,
+    drift, steering,
     wheelDamageFrontMax,
     wheelPull,
     wheelShudder,
@@ -86,21 +87,19 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
   const driftSignal = clamp((lateralSpeed * rawTurn - 0.4) * 0.34, 0, 1) * clamp(forwardSpeed * 0.25, 0, 1);
 
   // Speed-sensitive max steering angle: crisp at low speed, composed at 160+ km/h
-  const baseLimit = driveMode === 'sport' ? 0.61 : driveMode === 'winter' ? 0.56 : 0.59;
+  const baseLimit = 0.59 + 0.04 * drift;
   const speedScale = 0.082 + 0.525 / (1 + Math.pow(speed / 11.2, 1.58));
   const maxAngle = Math.min(baseLimit, speedScale + driftSignal * 0.34);
 
   // Subtle self-aligning caster / counter-steer assist when rear starts stepping out
   const movingForward = clamp((forwardSpeed - 2.2) / 6.0, 0, 1);
   const slipRatio = movingForward > 0 ? Math.atan2(lateralSpeed, Math.max(3.5, Math.abs(forwardSpeed))) : 0;
-  const assistGain =
-    driveMode === 'winter' ? 0.28 : driveMode === 'sport' ? 0.14 : 0.21;
-  // Counter-steer works gently against uncontrolled slide, reduced when handbrake is pulled
+  // In the engine frame positive lateral velocity is to the right. Align
+  // the front wheels with the slide, and oppose excessive rotation separately.
+  const assistGain = 0.21 * ARCADE_RESPONSE * (1 - drift * 0.32);
   const counterSteerAmt =
-    clamp(-slipRatio * assistGain - yawRate * (driveMode === 'winter' ? 0.045 : 0.025), -0.22, 0.22) *
-    movingForward *
-    (1 - handbrake * 0.65) *
-    (1.15 - rearGrip * 0.45);
+    clamp(slipRatio * assistGain - yawRate * 0.03, -0.22, 0.22) *
+    movingForward * (1 - handbrake * 0.65) * (1.15 - rearGrip * 0.45);
 
   const damagedTurn = shapedTurn * (1 - 0.34 * wheelDamageFrontMax);
   const targetSteer = clamp(
@@ -112,8 +111,7 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
   // Snappier return-to-center and counter-steer transitions than initial turn-in
   const reversingSteer = targetSteer * currentSteer <= 0;
   const baseRate = reversingSteer ? 4.4 : 2.35 + driftSignal * 1.65;
-  const modeRate = driveMode === 'sport' ? 1.14 : driveMode === 'winter' ? 0.94 : 1.0;
-  const rate = (baseRate * modeRate) / (1 + speed * 0.042);
+  const rate = (baseRate * ARCADE_RESPONSE * steering) / (1 + speed * 0.042);
 
   const nextSteer = moveToward(currentSteer, targetSteer, dt * rate);
   return { targetSteer, nextSteer, counterSteerAmt };
@@ -135,11 +133,11 @@ export function computeAbsBraking(inp: AbsBrakeInput): AbsBrakeOutput {
     mass,
     surfaceMu,
     clock,
-    driveMode,
+    brakeMult,
   } = inp;
 
   const dirSign = clamp(forwardSpeed * 4, -1, 1);
-  const rawBrakeForce = brake * mass * 9.0 * dirSign;
+  const rawBrakeForce = brake * mass * 8.4 * brakeMult * dirSign;
 
   // ABS engages when braking hard at speed on slippery winter road without handbrake
   const lowGrip = surfaceMu < 0.62;
@@ -152,12 +150,12 @@ export function computeAbsBraking(inp: AbsBrakeInput): AbsBrakeOutput {
   // Authentic ~11 Hz ABS pulse keeps longitudinal force inside 78%-86% of peak tire circle,
   // preserving lateral cornering capacity (sqrt(1 - 0.8^2) ≈ 60% lateral grip!)
   const absCap = absActive
-    ? (driveMode === 'winter' ? 0.79 : 0.84) + 0.035 * Math.sin(clock * 69.0)
+    ? (lowGrip ? 0.78 : 0.81) + (brakeMult - 1) * 0.10 + 0.035 * Math.sin(clock * 69.0)
     : 0.90;
 
   const frontLongForce = clamp(-rawBrakeForce * 0.63, -frontMaxForce * absCap, frontMaxForce * absCap);
 
-  const rearCap = handbrake > 0.15 ? 0.92 : absActive ? 0.82 : 0.91;
+  const rearCap = handbrake > 0.15 ? 0.92 : absActive ? 0.79 + (brakeMult - 1) * 0.13 : 0.91;
   const rearLongForce = clamp(
     motorForce * (1 - handbrake) - rawBrakeForce * 0.37 - handbrake * rearMaxForce * dirSign,
     -rearMaxForce * rearCap,
@@ -172,22 +170,21 @@ export function computeAbsBraking(inp: AbsBrakeInput): AbsBrakeOutput {
  * Returns additive stabilizing torque (N·m) for the yaw integration equation.
  */
 export function computeYawStabilization(inp: YawStabilizeInput): number {
-  const { yawRate, speed, forwardSpeed, rearSlipAngle, handbrake, gas, driveMode } = inp;
+  const { yawRate, speed, forwardSpeed, rearSlipAngle, handbrake, gas, drift } = inp;
 
-  // Base aerodynamic + chassis yaw damping (slightly stronger in winter, looser in sport)
-  const dampFactor = driveMode === 'winter' ? 1.24 : driveMode === 'sport' ? 0.88 : 1.04;
+  const dampFactor = 1.04 * ARCADE_RESPONSE * (1 - 0.27 * drift);
   const baseDamp = -yawRate * (275 + speed * 38) * dampFactor;
 
   // Progressive spin-catch torque when slip angle exceeds controllable drift envelope (> ~28 deg)
-  const excessSlip = Math.max(0, Math.abs(rearSlipAngle) - (driveMode === 'sport' ? 0.52 : 0.40));
-  const spinCatchGain = driveMode === 'winter' ? 1650 : driveMode === 'sport' ? 780 : 1180;
+  const excessSlip = Math.max(0, Math.abs(rearSlipAngle) - (0.40 + 0.14 * drift));
+  const spinCatchGain = 1180 * ARCADE_RESPONSE * (1 - 0.42 * drift);
   const movingFwd = clamp(forwardSpeed / 6.0, 0, 1);
   // Don't fight intentional handbrake J-turns at low speed
   const handSuppression = 1 - handbrake * 0.72;
   const spinCatch = -Math.sign(yawRate) * Math.min(Math.abs(yawRate), 2.5) * excessSlip * spinCatchGain * movingFwd * handSuppression;
 
   // Subtle LSD throttle-steer stability on power exit
-  const lsdStabilize = -yawRate * Math.abs(gas) * (driveMode === 'winter' ? 140 : 65) * movingFwd;
+  const lsdStabilize = -yawRate * Math.abs(gas) * (80 - drift * 28) * movingFwd;
 
   return baseDamp + spinCatch + lsdStabilize;
 }

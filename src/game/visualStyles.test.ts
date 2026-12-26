@@ -2,18 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ALLOWED_STYLE_IDS,
-  ALLOWED_PALETTE_IDS,
   ALLOWED_UI_FONT_IDS,
-  PIXEL_PALETTES,
   UI_FONTS,
   BAYER_4X4,
   normalizeStyleMode,
   normalizeUiFont,
   normalizePixelDensity,
-  normalizePixelPalette,
   normalizePixelSettings,
-  cyclePixelPalette,
-  getPaletteMeta,
   normalizeCameraMode,
   computeRenderTargetSize,
   computePixelShaderParams,
@@ -27,15 +22,11 @@ test('visual style is strictly locked to pixel art only', () => {
   assert.equal(normalizeStyleMode(undefined), 'pixel');
 });
 
-test('pixel palettes cover 4 distinct Russian themes and cycle cleanly', () => {
-  assert.deepEqual(ALLOWED_PALETTE_IDS, ['winter95', 'neonoir', 'amber', 'frost']);
-  assert.equal(PIXEL_PALETTES.length, 4);
-  assert.equal(cyclePixelPalette('winter95'), 'neonoir');
-  assert.equal(cyclePixelPalette('neonoir'), 'amber');
-  assert.equal(cyclePixelPalette('amber'), 'frost');
-  assert.equal(cyclePixelPalette('frost'), 'winter95');
-  assert.equal(getPaletteMeta('winter95').label, "Зима '95");
-  assert.equal(getPaletteMeta('unknown').id, 'winter95');
+test('old saved filters cannot change the single colour grade', () => {
+  for (const pixelPalette of ['winter95','neonoir','amber','frost']) {
+    assert.deepEqual(computePixelShaderParams({ pixelPalette }), computePixelShaderParams({}));
+    assert.ok(!('pixelPalette' in normalizePixelSettings({ pixelPalette })));
+  }
 });
 
 test('UI pixel fonts default to Departure Mono and support all 5 Cyrillic fonts', () => {
@@ -55,7 +46,6 @@ test('UI pixel fonts default to Departure Mono and support all 5 Cyrillic fonts'
 test('normalizePixelSettings clamps values and maps legacy quality to pixel density', () => {
   const def = normalizePixelSettings({});
   assert.equal(def.pixelDensity, 'classic');
-  assert.equal(def.pixelPalette, 'winter95');
   assert.equal(def.pixelDepth, '16bit');
   assert.equal(def.pixelDither, 100);
   assert.equal(def.pixelOutline, 100);
@@ -74,7 +64,6 @@ test('normalizePixelSettings clamps values and maps legacy quality to pixel dens
     uiFont: 'pixellari',
   });
   assert.equal(clamped.pixelDensity, 'fine');
-  assert.equal(clamped.pixelPalette, 'neonoir');
   assert.equal(clamped.pixelDepth, '12bit');
   assert.equal(clamped.pixelDither, 150);
   assert.equal(clamped.pixelOutline, 0);
@@ -103,13 +92,11 @@ test('computeRenderTargetSize produces authentic integer pixel grids for every d
   assert.equal(ultra.width, 691);
 
   assert.equal(normalizePixelDensity(undefined, 'low'), 'chunky');
-  assert.equal(normalizePixelPalette('invalid'), 'winter95');
   assert.equal(normalizeCameraMode('chase'), 'iso');
 });
 
 test('computePixelShaderParams derives accurate shader uniform parameters for 12/16/24-bit depths', () => {
   const p12 = computePixelShaderParams({ pixelDepth: '12bit', pixelPalette: 'frost', pixelScanlines: 50 });
-  assert.equal(p12.paletteId, 3);
   assert.equal(p12.colorSteps, 10);
   assert.equal(p12.lumaSteps, 9);
   assert.equal(p12.scanlineAmt, 0.5);

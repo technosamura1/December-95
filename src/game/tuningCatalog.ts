@@ -81,6 +81,11 @@ export interface PerformanceStats {
   powerMult: number;
   brakeMult: number;
   gripBonus: number;
+  drift: number; // 0..1, rear slip bias
+  steering: number;
+  snowTraction: number;
+  nosPower: number;
+  nosSpeedKmh: number;
   topSpeedKmh: number;
 }
 
@@ -490,7 +495,7 @@ export const TUNE_TABS: TuneTabSpec[] = [
   },
   {
     id: 'perf',
-    label: 'Мотор',
+    label: 'Техника',
     items: [
       { key: 'engine', label: 'Двигатель', values: ['M50 192 л.с.', 'M50 240 л.с.', 'M5 315 л.с.', 'S38 380 л.с.', 'S62 V8 450 л.с.', 'Bi-Turbo 560 л.с.'], camPreset: 'hood' },
       { key: 'turbo', label: 'Наддув / Впуск', values: ['Атмо', 'Спорт-впуск', 'Компрессор', 'Турбо Stg 1', 'Твин-Турбо Stg 2', 'Би-Турбо Pro'], camPreset: 'hood' },
@@ -557,31 +562,26 @@ export function computePerformanceStats(tune: TuneState): PerformanceStats {
   const exhaustHp = [0, 8, 12, 16, 14, 18, 22][tune.exhaust] ?? 0;
   const hp = baseHp + turboHp + exhaustHp;
 
-  const powerMult = Math.max(0.92, hp / 235);
-  const brakeMult = [1.0, 1.14, 1.28, 1.42][tune.brakes] ?? 1.0;
+  // Grip is for packed roads. Studs and rally suspension gain on snow,
+  // semi-slicks lose traction there. Large camber trades stability for rotation.
+  const powerMult = Math.pow(hp / 235, 0.82);
+  const brakeMult = 1 + 0.14 * tune.brakes;
+  const camberLoss = [0, 0, 0.04, 0.28, 0.50, 0.70][tune.camber];
+  const drift = Math.min(1, camberLoss + (tune.tires === 3 ? 0.48 : 0));
+  const suspension = [0.035, 0, 0.065, 0.045, -0.025, -0.01][tune.rideHeight];
   const gripBonus =
-    (tune.tires === 1 ? 0.14 : tune.tires === 2 ? 0.18 : tune.tires === 3 ? -0.06 : 0.04) +
-    (tune.spoiler >= 5 ? 0.065 : tune.spoiler >= 1 ? 0.025 : 0) +
-    (tune.widebody >= 2 ? 0.03 : 0) +
-    (tune.rideHeight === 0 || tune.rideHeight === 2 || tune.rideHeight === 3 ? 0.035 : tune.rideHeight === 4 ? 0.015 : 0) +
-    (tune.spacers > 0 ? 0.02 : 0);
-
-  const topSpeedKmh = Math.round(218 + (hp - 192) * 0.22 + (tune.nos > 0 ? 12 * tune.nos : 0));
-
-  const accel = Math.min(100, Math.round(35 + ((hp - 192) / 530) * 53 + tune.nos * 5));
-  const topSpeed = Math.min(100, Math.round(38 + ((topSpeedKmh - 218) / 145) * 58));
-  const handling = Math.min(
-    100,
-    Math.round(
-      46 +
-        tune.brakes * 9 +
-        (tune.tires === 2 ? 16 : tune.tires === 1 ? 13 : tune.tires === 3 ? 6 : 7) +
-        (tune.rideHeight === 0 ? 7 : tune.rideHeight === 2 || tune.rideHeight === 3 ? 11 : tune.rideHeight === 4 ? 6 : 0) +
-        (tune.spoiler > 0 ? 5 : 0) +
-        (tune.widebody > 0 ? 4 : 0) +
-        tune.spacers * 2,
-    ),
-  );
+    [0.04, 0.12, 0.17, 0.035][tune.tires] + suspension +
+    [0, 0.035, 0.02, -0.005, -0.035, -0.065][tune.camber] +
+    (tune.spoiler >= 5 ? 0.055 : tune.spoiler >= 1 ? 0.025 : 0) +
+    (tune.widebody >= 2 ? 0.03 : 0) + tune.spacers * 0.008;
+  const steering = 1 + (suspension - 0.035) + (tune.camber === 1 ? 0.04 : 0) + (tune.spacers - 1) * 0.008;
+  const snowTraction = [0.04, 0.24, -0.28, -0.045][tune.tires] + (tune.rideHeight === 5 ? 0.12 : 0);
+  const nosPower = [0, 0.22, 0.34, 0.46][tune.nos];
+  const nosSpeedKmh = 12 * tune.nos;
+  const topSpeedKmh = Math.round(218 + (hp - 192) * 0.22);
+  const accel = Math.min(100, Math.round(35 + (hp - 192) * 0.1 + 25 * gripBonus - 10 * drift));
+  const topSpeed = Math.min(100, Math.round(38 + ((topSpeedKmh - 218) / 125) * 62));
+  const handling = Math.min(100, Math.round(50 + 95 * gripBonus + 5 * tune.brakes - 21 * drift));
 
   // NFSU2 / Most Wanted Visual Reputation Rating (1.0 - 10.0 stars)
   let stars = 2.0;
@@ -616,6 +616,7 @@ export function computePerformanceStats(tune: TuneState): PerformanceStats {
     powerMult,
     brakeMult,
     gripBonus,
+    drift, steering, snowTraction, nosPower, nosSpeedKmh,
     topSpeedKmh,
   };
 }

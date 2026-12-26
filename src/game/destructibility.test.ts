@@ -96,6 +96,11 @@ test('resolvePropImpact launches destructible roadside prop and stepDestructible
   assert.equal(miss.hit, false);
   assert.equal(prop.broken, false);
 
+  // No phantom impact at rest or moving away from the same object.
+  assert.equal(resolvePropImpact(prop, 0, -9.6, 0, 0).hit, false);
+  assert.equal(resolvePropImpact(prop, 0, -9.6, 0, 12).hit, false);
+  assert.equal(prop.broken, false);
+
   // Direct hit at 20 m/s -> launches forward & upward with spin
   const hit = resolvePropImpact(prop, 0, -9.6, 0, -20);
   assert.equal(hit.hit, true);

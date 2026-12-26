@@ -16,7 +16,7 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       yawRate: 0,
       rearGrip: 1,
       handbrake: 0,
-      driveMode: 'normal',
+      drift: 0, steering: 1,
       wheelDamageFrontMax: 0,
       wheelPull: 0,
       wheelShudder: 0,
@@ -31,7 +31,7 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       yawRate: 0,
       rearGrip: 1,
       handbrake: 0,
-      driveMode: 'normal',
+      drift: 0, steering: 1,
       wheelDamageFrontMax: 0,
       wheelPull: 0,
       wheelShudder: 0,
@@ -53,7 +53,7 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       yawRate: 0.6,
       rearGrip: 0.65,
       handbrake: 0,
-      driveMode: 'normal',
+      drift: 0, steering: 1,
       wheelDamageFrontMax: 0,
       wheelPull: 0,
       wheelShudder: 0,
@@ -61,7 +61,7 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       dt: 1 / 120,
     });
 
-    assert.ok(res.counterSteerAmt < -0.02, 'Counter-steer should oppose rightward lateral drift');
+    assert.ok(res.counterSteerAmt > 0.02, 'Counter-steer should point the front wheels into a rightward slide');
     assert.ok(Math.abs(res.counterSteerAmt) <= 0.22, 'Counter-steer must stay subtle and bounded');
   });
 
@@ -76,7 +76,7 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       mass: 1510,
       surfaceMu: 0.34,
       clock: 1.0,
-      driveMode: 'winter',
+      brakeMult: 1,
     });
 
     assert.equal(onIce.absActive, true, 'ABS should activate during full braking on ice');
@@ -86,8 +86,8 @@ describe('DECEMBER 95 handlingUpgrade', () => {
     );
   });
 
-  it('provides stronger yaw stabilization in winter mode than sport mode during excessive slip', () => {
-    const winterTorque = computeYawStabilization({
+  it('provides stronger yaw stabilization in a grip build than a drift build during excessive slip', () => {
+    const gripTorque = computeYawStabilization({
       yawRate: 1.4,
       speed: 22,
       forwardSpeed: 20,
@@ -95,9 +95,9 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       rearSlipAngle: 0.72,
       handbrake: 0,
       gas: 0.5,
-      driveMode: 'winter',
+      drift: 0,
     });
-    const sportTorque = computeYawStabilization({
+    const driftTorque = computeYawStabilization({
       yawRate: 1.4,
       speed: 22,
       forwardSpeed: 20,
@@ -105,10 +105,10 @@ describe('DECEMBER 95 handlingUpgrade', () => {
       rearSlipAngle: 0.72,
       handbrake: 0,
       gas: 0.5,
-      driveMode: 'sport',
+      drift: 1,
     });
 
-    assert.ok(winterTorque < 0 && sportTorque < 0, 'Both modes should damp positive yaw spin');
-    assert.ok(Math.abs(winterTorque) > Math.abs(sportTorque) * 1.35, 'Winter mode should stabilize spin significantly more strongly than sport mode');
+    assert.ok(gripTorque < 0 && driftTorque < 0, 'Both builds should damp positive yaw spin');
+    assert.ok(Math.abs(gripTorque) > Math.abs(driftTorque) * 1.35, 'Grip build should stabilize spin significantly more strongly than drift build');
   });
 });

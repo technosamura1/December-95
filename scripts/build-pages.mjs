@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const out = resolve('dist');
+// Keep the engine and its ES module interfaces together across Pages updates.
+const revision = process.env.GITHUB_SHA?.slice(0, 12);
+const version = revision ? '?v=' + revision : '';
 const read = path => readFileSync(path, 'utf8');
 function write(path, content) {
   mkdirSync(dirname(resolve(out, path)), { recursive: true });
@@ -25,14 +28,15 @@ write('manifest.webmanifest', JSON.stringify({
 write('index.html', read('index.html')
   .replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="./manifest.webmanifest">')
   .replace(/(["'(])\/assets\//g, '$1./assets/')
-  .replace('src="/src/main.tsx"', 'src="./src/main.js"'));
+  .replace('src="/src/main.tsx"', `src="./src/main.js${version}"`));
 write('assets/fonts/pixel-fonts.css', read('public/assets/fonts/pixel-fonts.css')
   .replaceAll('/assets/fonts/', './'));
 
 function compile(path) {
   const code = stripTypeScriptTypes(read(path), { mode: 'transform' })
-    .replace(/(from\s+['"]\.[^'"]+)\.ts(['"])/g, '$1.js$2')
-    .replace(/(['"])\/(models\/|textures\/|december95-engine\.js)/g, '$1./$2');
+    .replace(/(from\s+['"]\.[^'"]+)\.ts(['"])/g, '$1.js' + version + '$2')
+    .replace(/(['"])\/(models\/|textures\/|december95-engine\.js)/g, '$1./$2')
+    .replace('./december95-engine.js', './december95-engine.js' + version);
   write(path.replace(/\.tsx?$/, '.js'), code);
 }
 compile('src/main.tsx');

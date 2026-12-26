@@ -295,7 +295,10 @@ export function resolvePropImpact(
   const dz = prop.z - carZ;
   const minDist = carRadius + prop.radius;
   const distSq = dx * dx + dz * dz;
-  if (distSq > minDist * minDist) {
+  // Proximity alone must not throw a prop when parking or backing away.
+  const closing = dx * carVx + dz * carVz;
+  if (distSq > minDist * minDist || Math.hypot(carVx, carVz) < 0.55 ||
+      (distSq > 1e-6 && closing <= 0)) {
     return { hit: false, speedBleed: 0, carImpulse: 0, debrisCount: 0, material: PROP_MATERIAL[prop.kind] };
   }
 
