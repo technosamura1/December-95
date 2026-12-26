@@ -222,8 +222,18 @@ export const DEFAULT_M5_TUNE: TuneState = {
 };
 
 export const TUNE_PRESETS: Record<string, { label: string; patch: Partial<TuneState> }> = {
+  touring: {
+    label: '525i · Заводская',
+    patch: { ...DEFAULT_M5_TUNE, engine: 0, frontBumper: 1, skirts: 1, rearBumper: 1,
+      trimAccent: 1, rideHeight: 1, spacers: 0, brakes: 0, rims: 7, rimSize: 0, tint: 0 },
+  },
+  winter: {
+    label: 'Северная трасса',
+    patch: { ...DEFAULT_M5_TUNE, engine: 1, tires: 1, rideHeight: 5, brakes: 2,
+      rims: 5, rimSize: 0, paint: 1, trimAccent: 2, spacers: 0, tint: 0 },
+  },
   m5oem: {
-    label: 'M5 E34 (Фото)',
+    label: 'M5 · Заводская',
     patch: { ...DEFAULT_M5_TUNE },
   },
   mostwanted: {
@@ -303,7 +313,7 @@ export const TUNE_PRESETS: Record<string, { label: string; patch: Partial<TuneSt
     },
   },
   drift: {
-    label: 'Ночной Дрифт',
+    label: 'Ночной дрифт',
     patch: {
       frontBumper: 4,
       skirts: 3,
@@ -341,7 +351,7 @@ export const TUNE_PRESETS: Record<string, { label: string; patch: Partial<TuneSt
     },
   },
   dtm95: {
-    label: 'DTM ’95 Болид',
+    label: 'Кольцо ’95',
     patch: {
       frontBumper: 2,
       skirts: 2,
@@ -417,19 +427,19 @@ export const TUNE_TABS: TuneTabSpec[] = [
       },
       {
         key: 'widebody',
-        label: 'Арки (Widebody)',
+        label: 'Расширители',
         values: ['Заводские', 'M5 Арки', 'Street Болты', 'Rocket Wide', 'Carbon Wide', 'GTR Box Flares'],
         camPreset: 'side',
       },
       {
         key: 'roofScoop',
-        label: 'Крыша / Заборник',
+        label: 'На крыше',
         values: ['Чистая крыша', 'Козырёк стекла', 'Ралли Скуп', 'Двойной NFSU2', 'Карбон + Козырёк', 'GTR Воздуховод'],
         camPreset: 'hood',
       },
       {
         key: 'grille',
-        label: 'Решётка и фары',
+        label: 'Решётка',
         values: ['Хром OEM', 'Shadowline', 'M-Полосы', 'Карбон', 'Золото ’95', 'Bad-Boy Реснички'],
         camPreset: 'front',
       },
@@ -472,7 +482,7 @@ export const TUNE_TABS: TuneTabSpec[] = [
       { key: 'rimLip', label: 'Обод (Полка)', values: RIM_LIP_COLORS.map((c) => c.name), camPreset: 'wheel' },
       { key: 'rimSize', label: 'Диаметр', values: ['17" Классика', '18" M5 Спорт', '19" Стенс', '20" Underground'], camPreset: 'wheel' },
       { key: 'caliper', label: 'Суппорты', values: CALIPER_COLORS.map((c) => c.name), camPreset: 'wheel' },
-      { key: 'spacers', label: 'Вылет (Проставки)', values: ['Сток', '+8мм Flush', '+16мм M5', '+24мм Wide'], camPreset: 'wheel' },
+      { key: 'spacers', label: 'Проставки', values: ['Сток', '+8мм Flush', '+16мм M5', '+24мм Wide'], camPreset: 'wheel' },
     ],
   },
   {
@@ -633,7 +643,7 @@ export function getCamberRadians(camber: number): number {
 
 export function getSpacerOffset(spacers: number): number {
   // Flush fitment inside E34 0.876m fenders (max +24mm cleanly under arches!)
-  return [0, 0.010, 0.020, 0.030][spacers] ?? 0.010;
+  return [0, 0.008, 0.016, 0.024][spacers] ?? 0.008;
 }
 
 export function getRimScale(rimSize: number): number {
@@ -641,7 +651,14 @@ export function getRimScale(rimSize: number): number {
   return [0.955, 1.0, 1.045, 1.085][rimSize] ?? 1.0;
 }
 
+// Swapped engines keep the E34 chassis designation. These are in-game builds.
+export function modelName(engine: number): string {
+  return ['BMW 525i E34', 'BMW 525i E34', 'BMW M5 E34', 'BMW M5 E34',
+    'BMW E34 V8', 'BMW E34 Bi-Turbo'][engine] ?? 'BMW E34';
+}
+
 export interface D95TuneAPI {
+  modelName: typeof modelName;
   PAINT_PALETTE: typeof PAINT_PALETTE;
   LIVERY_OPTIONS: typeof LIVERY_OPTIONS;
   VINYL_COLORS: typeof VINYL_COLORS;
@@ -663,6 +680,7 @@ export interface D95TuneAPI {
 
 export function installTuningCatalog(): D95TuneAPI {
   const api: D95TuneAPI = {
+    modelName,
     PAINT_PALETTE,
     LIVERY_OPTIONS,
     VINYL_COLORS,

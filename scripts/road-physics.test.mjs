@@ -102,3 +102,25 @@ test('wall impact deforms the actual E34 body, disables propulsion and repair re
   step(120, {gas: 1});
   assert.ok(car.speed > 1);
 });
+
+test('street engines have distinct launches without extra traction on ice', () => {
+  function launch(engine, friction) {
+    const {car,step} = drive({engine},friction);
+    step(600,{gas:1});
+    return car.speed*3.6;
+  }
+  const speeds = [0,1,2,3,4,5].map(e=>launch(e,0.81));
+  for (let i=1;i<speeds.length;i++) assert.ok(speeds[i] > speeds[i-1]+3);
+  assert.ok(Math.abs(launch(5,0.25)-launch(2,0.25)) < 2);
+});
+
+test('preset badges match the installed engine and saved tunes round trip', () => {
+  const models = ['BMW 525i E34','BMW 525i E34','BMW M5 E34','BMW M5 E34','BMW E34 V8','BMW E34 Bi-Turbo'];
+  models.forEach((name,i)=>assert.equal(tuning.modelName(i), name));
+  for (const preset of Object.values(tuning.TUNE_PRESETS)) {
+    const state=tuning.normalizeTuneState(preset.patch);
+    assert.deepEqual(tuning.normalizeTuneState(JSON.parse(JSON.stringify(state))),state);
+    const {car}=drive(state);
+    assert.equal(car.maxKmh,tuning.computePerformanceStats(state).topSpeedKmh);
+  }
+});

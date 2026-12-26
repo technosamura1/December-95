@@ -133,3 +133,30 @@ describe('BMW E34 Contour-Fitted Body Kit & Forged Wheel Builder', () => {
     }
   });
 });
+
+it('both rocker flanges reach under the doors across the full sill', () => {
+  for (const style of [0,2,3,4,5]) {
+    const positions = buildSideSkirts(style).find(p=>p.mat==='body')!.positions;
+    for (const side of [-1,1]) for (const station of [-0.98,-0.43,0.15,0.78,0.905]) {
+      const xs:number[]=[];
+      for (let i=0;i<positions.length;i+=3) {
+        if (Math.abs(positions[i+2]-station)<0.001 && positions[i+1]>0.24 && positions[i]*side>0) xs.push(positions[i]*side);
+      }
+      assert.ok(Math.min(...xs)<0.79 && Math.max(...xs)>0.82);
+    }
+  }
+});
+it('loft end caps and side faces have consistent winding', () => {
+  for (const component of [...buildSideSkirts(0), ...buildFrontBumper(0), ...buildRearBumper(0)]) {
+    // Boxes split vertices at hard normals. Compare edges in position space.
+    const vertex=(v:number)=>component.positions.slice(3*v,3*v+3).join(',');
+    const edges=new Map<string,number>();
+    for(let i=0;i<component.indices.length;i+=3) for(let j=0;j<3;j++) {
+      const a=component.indices[i+j], b=component.indices[i+(j+1)%3];
+      const va=vertex(a), vb=vertex(b);
+      const key=[va,vb].sort().join('|');
+      edges.set(key,(edges.get(key)??0)+(va>vb?1:va<vb?-1:0));
+    }
+    assert.ok([...edges.values()].every(v=>v===0));
+  }
+});

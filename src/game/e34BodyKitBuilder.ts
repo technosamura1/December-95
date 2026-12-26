@@ -124,7 +124,7 @@ class MeshAcc {
       bk.pos.push(c0[0], c0[1], c0[2]);
       for (let j = 0; j < M; j++) {
         const jn = (j + 1) % M;
-        bk.idx.push(ci0, startV + jn, startV + j);
+        bk.idx.push(ci0, startV + j, startV + jn);
       }
       const last = rings.length - 1;
       const c1 = avgVec(rings[last]);
@@ -133,7 +133,7 @@ class MeshAcc {
       const rl = startV + last * M;
       for (let j = 0; j < M; j++) {
         const jn = (j + 1) % M;
-        bk.idx.push(ci1, rl + j, rl + jn);
+        bk.idx.push(ci1, rl + jn, rl + j);
       }
       // Guarantee outward-facing winding on both left & right mirrored sides via signed volume around centroid
       const endV = bk.pos.length / 3;
@@ -336,16 +336,21 @@ function addFrontLip(
   maxX = 0.835,
   wrapBack = 0.24,
 ) {
-  const xs = [-maxX, -0.76, -0.64, -0.46, -0.24, 0, 0.24, 0.46, 0.64, 0.76, maxX];
-  const rings: Vec3[][] = xs.map((x) => {
-    const zf = e34FrontZ(x) - fwdExtend;
-    const zb = zf + wrapBack * (Math.abs(x) > 0.7 ? 1.15 : 0.75);
-    const edgeDrop = Math.abs(x) > 0.78 ? 0.008 : 0;
+  // The lower apron sits behind the chrome bumper. Roll the corners back
+  // into the wheel openings and bury the upper flange inside the stock mesh.
+  const xs = [-maxX,-0.78,-0.73,-0.64,-0.48,-0.25,0,0.25,0.48,0.64,0.73,0.78,maxX];
+  const blade = yTop < 0.17;
+  const rings: Vec3[][] = xs.map(x => {
+    const end = Math.max(0, (Math.abs(x) - 0.66) / (maxX - 0.66));
+    const z = e34FrontZ(x) + 0.07 + 0.12 * end ** 2 - fwdExtend;
+    const inner = x * (1 - 0.105 * end);
+    const base = yBot + 0.024 * end;
+    const tip = yTop + 0.024 * end;
+    const back = Math.min(-1.85, z + wrapBack);
+    if (blade) return [[x,base,z],[x,tip+0.006,z+0.012],[inner,tip+0.006,back],[inner,base,back]];
     return [
-      [x, yBot + edgeDrop, zf],
-      [x, yTop, zf + 0.025],
-      [x, yTop, zb],
-      [x, yBot + edgeDrop, zb],
+      [x,base,z], [x,tip,z+0.013], [inner,0.303,z+0.042],
+      [inner,0.305,back], [inner,base+0.012,back], [x,base,z+0.07],
     ];
   });
   acc.addLoft(mat, rings, true);
@@ -353,15 +358,16 @@ function addFrontLip(
 
 /** Curved rear diffuser / valance ribbon hugging e34RearZ(x). */
 function addRearValance(acc: MeshAcc, mat: AeroMatTag, backExtend: number, yBot: number, yTop: number, maxX = 0.79) {
-  const xs = [-maxX, -0.68, -0.45, -0.20, 0, 0.20, 0.45, 0.68, maxX];
-  const rings: Vec3[][] = xs.map((x) => {
-    const zr = e34RearZ(x) + backExtend;
-    const zf = zr - 0.14;
+  const xs = [-maxX,-0.72,-0.62,-0.45,-0.20,0,0.20,0.45,0.62,0.72,maxX];
+  const rings: Vec3[][] = xs.map(x => {
+    const end = Math.max(0, (Math.abs(x)-0.60) / (maxX-0.60));
+    const zr = e34RearZ(x) + backExtend - 0.105 * end ** 2;
+    const inside = x * (1 - 0.10 * end);
+    const zf = zr - 0.22;
+    const upper = yTop > 0.25 ? 0.369 : yTop + 0.004;
     return [
-      [x, yBot, zf],
-      [x, yTop, zf],
-      [x, yTop, zr - 0.015],
-      [x, yBot, zr],
+      [inside,yBot+0.01,zf], [inside,upper,zf], [inside,upper,zr-0.06],
+      [x,yTop,zr-0.009], [x,yBot,zr],
     ];
   });
   acc.addLoft(mat, rings, true);
@@ -391,67 +397,74 @@ export function buildFrontBumper(idx: number): PartBuffer[] {
     addFrontLip(acc, 'carbon', 0.056, 0.130, 0.146, 0.855);
     for (const s of [-1, 1]) {
       acc.addBox('trim', s * 0.30, 0.175, -2.258, 0.022, 0.064, 0.058);
-      acc.addBox('carbon', s * 0.848, 0.174, -2.05, 0.020, 0.088, 0.24, 0, -s * 0.08, 0);
+      acc.addBox('carbon', s * 0.824, 0.191, -1.937, 0.039, 0.088, 0.22, 0, -s * 0.08, 0);
     }
   } else if (idx === 5) {
     // Underground FMIC: race carbon splitter + gleaming front-mount intercooler + anodized rods + twin canards
     addFrontLip(acc, 'body', 0.028, 0.148, 0.202, 0.840);
     addFrontLip(acc, 'carbon', 0.062, 0.130, 0.146, 0.860);
     // Gleaming intercooler core recessed neatly in the lower mouth
-    acc.addBox('chrome', 0, 0.220, -2.236, 0.72, 0.100, 0.036);
+    acc.addBox('chrome', 0, 0.220, -2.225, 0.72, 0.100, 0.036);
     for (let f = 0; f < 5; f++) {
-      acc.addBox('black', 0, 0.180 + f * 0.019, -2.254, 0.68, 0.006, 0.010);
+      acc.addBox('black', 0, 0.180 + f * 0.019, -2.245, 0.68, 0.006, 0.010);
     }
     for (const s of [-1, 1]) {
       acc.addBox('chrome', s * 0.39, 0.220, -2.228, 0.052, 0.096, 0.044);
       acc.addTubeZ('chrome', s * 0.28, 0.174, -2.29, -2.235, 0.005, 0.005, 8, -0.56, 0);
-      acc.addBox('carbon', s * 0.838, 0.268, -2.11, 0.048, 0.012, 0.17, 0.16, -s * 0.28, -s * 0.14);
-      acc.addBox('carbon', s * 0.832, 0.208, -2.13, 0.044, 0.012, 0.16, 0.14, -s * 0.26, -s * 0.12);
+      acc.addBox('carbon', s * 0.790, 0.257, -1.99, 0.138, 0.012, 0.17, 0.16, -s * 0.28, -s * 0.14);
+      acc.addBox('carbon', s * 0.796, 0.208, -2.00, 0.134, 0.012, 0.16, 0.14, -s * 0.26, -s * 0.12);
     }
   } else {
     // Most Wanted GTR: sleek motorsport wide bumper apron + fitted carbon splitter + brake ducts + side endplates
     addFrontLip(acc, 'body', 0.036, 0.146, 0.208, 0.855);
     addFrontLip(acc, 'carbon', 0.068, 0.128, 0.146, 0.875);
-    acc.addBox('black', 0, 0.180, -2.265, 0.82, 0.068, 0.030);
-    acc.addBox('chrome', 0, 0.186, -2.258, 0.68, 0.056, 0.020);
+    acc.addBox('black', 0, 0.183, -2.225, 0.82, 0.068, 0.030);
+    acc.addBox('chrome', 0, 0.186, -2.238, 0.68, 0.056, 0.020);
     for (const s of [-1, 1]) {
-      acc.addBox('carbon', s * 0.872, 0.184, -2.02, 0.022, 0.112, 0.28, 0, -s * 0.06, 0);
-      acc.addBox('carbon', s * 0.848, 0.275, -2.10, 0.052, 0.013, 0.19, 0.18, -s * 0.26, -s * 0.14);
+      acc.addBox('carbon', s * 0.850, 0.191, -1.93, 0.032, 0.112, 0.21, 0, -s * 0.06, 0);
+      acc.addBox('carbon', s * 0.800, 0.263, -2.00, 0.154, 0.013, 0.19, 0.18, -s * 0.26, -s * 0.14);
       acc.addTubeZ('chrome', s * 0.32, 0.175, -2.30, -2.24, 0.005, 0.005, 8, -0.60, 0);
     }
   }
   return acc.finish();
 }
 
-/** 6 Contoured Side Skirts hugging real E34 sill (|x| = 0.832, y = 0.165, z = -1.04..0.96). */
+/** Continuous, tapered rocker shells. The E34 sill rises toward the rear.
+ * A shared inner flange overlaps the metal below both doors on every style. */
 export function buildSideSkirts(idx: number): PartBuffer[] {
   const acc = new MeshAcc();
-  if (idx === 1) return []; // Stock
-  for (const s of [-1, 1]) {
-    if (idx === 0) {
-      // M5 Silver clean flush rocker valance
-      acc.addBox('trim', s * 0.828, 0.184, -0.04, 0.048, 0.056, 1.94);
-    } else if (idx === 2) {
-      // M-Tech sculpted body-colored skirt + lower accent lip
-      acc.addBox('body', s * 0.838, 0.186, -0.04, 0.058, 0.066, 1.96);
-      acc.addBox('trim', s * 0.854, 0.152, -0.04, 0.044, 0.018, 1.96);
-    } else if (idx === 3) {
-      // Hamann Blade: slim full-length carbon side blade + rear winglet
-      acc.addBox('body', s * 0.836, 0.186, -0.04, 0.054, 0.062, 1.96);
-      acc.addBox('carbon', s * 0.866, 0.148, -0.04, 0.062, 0.016, 1.98);
-      acc.addBox('carbon', s * 0.888, 0.186, 0.78, 0.018, 0.088, 0.18, 0, s * 0.08, 0);
-    } else if (idx === 4) {
-      // DTM Carbon full aero skirt with front & rear vertical endplates
-      acc.addBox('body', s * 0.842, 0.188, -0.04, 0.062, 0.064, 1.98);
-      acc.addBox('carbon', s * 0.876, 0.146, -0.04, 0.072, 0.018, 2.00);
-      acc.addBox('carbon', s * 0.902, 0.190, 0.80, 0.020, 0.105, 0.22, 0, s * 0.06, 0);
-      acc.addBox('carbon', s * 0.896, 0.178, -0.88, 0.018, 0.076, 0.16, 0, -s * 0.06, 0);
-    } else {
-      // GTR Wide Skirt with motorsport side-exit duct recess
-      acc.addBox('body', s * 0.858, 0.194, -0.04, 0.086, 0.078, 2.00);
-      acc.addBox('carbon', s * 0.892, 0.144, -0.04, 0.076, 0.020, 2.02);
-      acc.addBox('black', s * 0.898, 0.194, 0.62, 0.022, 0.054, 0.34);
-      acc.addBox('carbon', s * 0.916, 0.200, 0.84, 0.022, 0.120, 0.24);
+  if (idx === 1) return [];
+  const reach = [0.84,0,0.851,0.862,0.875,0.895][idx] ?? 0.84;
+  const drop = [0.167,0,0.157,0.151,0.143,0.139][idx] ?? 0.167;
+  const stations = [-1.036,-0.98,-0.78,-0.43,0.15,0.53,0.78,0.905,0.963];
+  for (const side of [-1, 1]) {
+    const shell: Vec3[][] = [], strip: Vec3[][] = [];
+    for (const z of stations) {
+      const flare = Math.max(0,(Math.abs(z + 0.04) - 0.68)/0.33);
+      const kick = idx >= 3 ? Math.max(0,(z - 0.48)/0.49) : 0;
+      const x = reach + 0.011*flare + 0.012*kick;
+      const low = drop + 0.012*(z + 1) + 0.009*flare;
+      const high = 0.253 + 0.017*flare + 0.031*kick;
+      shell.push([
+        [side*0.766,high,z], [side*(0.825+0.004*flare),high,z],
+        [side*x,low+0.047+0.025*kick,z], [side*(x+0.002),low+0.012,z],
+        [side*(x-0.013),low,z], [side*0.766,low+0.01,z],
+      ]);
+      const lip = idx >= 3 ? 0.028+0.012*kick : 0.006;
+      strip.push([
+        [side*(x-0.028),low+0.024,z], [side*(x+lip),low+0.019+kick*0.036,z],
+        [side*(x+lip),low+kick*0.033,z], [side*(x-0.028),low-0.002,z],
+      ]);
+    }
+    acc.addLoft('body',shell);
+    acc.addLoft(idx >= 3 ? 'carbon' : 'trim',strip);
+    if (idx >= 4) {
+      const fin: Vec3[][] = [0.52,0.74,0.92].map((z,i) => {
+        const y = drop+0.029, h = [0.022,0.061,idx===5?0.123:0.094][i];
+        return [[side*reach,y,z],[side*(reach+0.047),y,z],
+                [side*(reach+0.046),y+h,z],[side*(reach+0.033),y+h,z]];
+      });
+      acc.addLoft('carbon',fin);
     }
   }
   return acc.finish();
@@ -483,7 +496,7 @@ export function buildRearBumper(idx: number): PartBuffer[] {
       acc.addBox('carbon', fx, 0.228, 2.526, 0.020, 0.088, 0.095);
     }
     for (const s of [-1, 1]) {
-      acc.addBox('carbon', s * 0.81, 0.238, 2.26, 0.054, 0.066, 0.34);
+      acc.addBox('carbon', s * 0.775, 0.278, 2.26, 0.113, 0.136, 0.34);
     }
   } else {
     // GT Race Diffuser: deep 6-fin motorsport carbon tunnel + wide side spats
@@ -492,7 +505,7 @@ export function buildRearBumper(idx: number): PartBuffer[] {
       acc.addBox('carbon', fx, 0.224, 2.548, 0.020, 0.106, 0.125);
     }
     for (const s of [-1, 1]) {
-      acc.addBox('body', s * 0.825, 0.242, 2.22, 0.064, 0.080, 0.40);
+      acc.addBox('body', s * 0.793, 0.271, 2.22, 0.135, 0.138, 0.40);
       acc.addBox('carbon', s * 0.848, 0.212, 2.22, 0.036, 0.018, 0.42);
     }
   }
@@ -779,7 +792,7 @@ export function buildWidebody(idx: number): PartBuffer[] {
         // Smooth taper into bodywork at the ends of the arch
         const endTaper = Math.sin((i / segs) * Math.PI);
         const outX = 0.866 + flareOut * (0.28 + 0.72 * Math.pow(endTaper, 0.55));
-        const inX = 0.854;
+        const inX = 0.790 + 0.022 * endTaper;
         const zIn = zC + cz * rIn;
         const yIn = Math.max(0.175, yC + sy * rIn);
         const zOut = zC + cz * rOut;
@@ -796,7 +809,7 @@ export function buildWidebody(idx: number): PartBuffer[] {
       if (idx === 2) {
         for (let b = 2; b <= segs - 2; b += 2) {
           const a = -0.22 + (b / segs) * (Math.PI + 0.44);
-          const bx = s * (0.868 + flareOut * 0.82);
+          const bx = s * (0.865 + flareOut * (0.21 + 0.72 * Math.sin(b * Math.PI / segs) ** 0.55));
           const by = yC + Math.sin(a) * (rOut - 0.022);
           const bz = zC + Math.cos(a) * (rOut - 0.022);
           acc.addBox('chrome', bx, by, bz, 0.008, 0.009, 0.009);
@@ -805,7 +818,7 @@ export function buildWidebody(idx: number): PartBuffer[] {
     }
     // GTR Box Flares (5) & Carbon Wide (4) include lower fender aero vent behind front wheel
     if (idx >= 4) {
-      acc.addBox('black', s * (0.868 + flareOut * 0.7), 0.34, -0.96, 0.022, 0.24, 0.09, 0, s * 0.12, 0);
+      acc.addBox('black', s * (0.825 + flareOut * 0.3), 0.34, -0.96, 0.124, 0.20, 0.09, 0, s * 0.12, 0);
     }
   }
   return acc.finish();

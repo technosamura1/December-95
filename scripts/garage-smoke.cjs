@@ -1,0 +1,58 @@
+// Run against a disposable browser profile and the locally served Pages build.
+const {chromium} = require('playwright-core');
+const assert = require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',args:[
+    '--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist'
+  ]});
+  try{
+    const errors=[];
+    const page=await browser.newPage({viewport:{width:891,height:412},isMobile:true,hasTouch:true});
+    page.setDefaultTimeout(45000);
+    page.on('pageerror',e=>{console.log('Game error',e.message);errors.push(e.message)});
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+    page.on('console',m=>{if(m.type()==='error'||/fallback:/.test(m.text())){console.log('Game error',m.text().slice(0,180));errors.push(m.text().slice(0,180))}});
+    await page.goto('http://127.0.0.1:8722/December-95/');
+    await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady);
+    const tap=selector=>page.locator(selector).tap();
+    await tap('#pause');
+    await tap('#toShop');
+    await page.waitForSelector('#shop:not([hidden])');
+    const layout=async (width,height,view)=>{
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>innerWidth===document.documentElement.clientWidth);
+      const rect=await page.evaluate(()=>{
+        const box=sel=>document.querySelector(sel).getBoundingClientRect();
+        const panel=box('#custom'), bar=box('#camBar'), list=box('.tuneScroll'), exit=box('#leave');
+        return {list:list.height,exit:exit.bottom,overflow:document.querySelector('#custom').scrollWidth-panel.width,
+          title:box('#shopTitle').bottom,bar:bar.top,visible:bar.bottom<=panel.top+1||bar.right<=panel.left+1};
+      });
+      console.log(view,width,height,JSON.stringify(rect));
+      await page.screenshot({path:'screenshots/'+view+'.jpg',quality:85});
+      assert.ok(rect.list>60&&rect.exit<=height+1&&rect.overflow<3&&rect.visible&&rect.title<rect.bar);
+    };
+    await layout(891,412,'builds');
+    console.log('Garage renderer',await page.evaluate(async()=>{const marks=[];for(let i=0;i<10;i++)marks.push(await new Promise(resolve=>requestAnimationFrame(resolve)));return {frameMs:(marks[9]-marks[0])/9,calls:window.__D95_DEBUG__?.renderer?.info.render.calls}}));
+    await tap('[data-preset=touring]');
+    assert.equal(await page.textContent('#shopModel'),'BMW 525i E34');
+    await tap('[data-tab=body]');
+    await tap('[aria-label="Пороги вперёд"]');
+    await layout(412,891,'portrait');
+    await tap('[data-tab=perf]');
+    await tap('[aria-label="Двигатель вперёд"]');
+    assert.equal(await page.textContent('#hpBadge'),'240 л.с.');
+    await tap('#undoTune');
+    assert.equal(await page.textContent('#hpBadge'),'315 л.с.');
+    await tap('[data-tab=builds]');
+    await tap('[data-preset=drift]');
+    await tap('[data-tab=stance]');
+    await layout(740,360,'stance');
+    await layout(1366,768,'large');
+    await tap('#leave');
+    await page.waitForSelector('#shop[hidden]',{state:'attached'});
+    await tap('#pause');
+    assert.equal(await page.textContent('#mStatModel'),'BMW E34 V8');
+    console.log('Garage round trip',JSON.stringify(errors));
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
