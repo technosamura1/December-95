@@ -191,9 +191,10 @@ test('W140 has its own V12 range, four ratios and heavier dynamics', () => {
 });
 
 test('W140 body, stock Monoblocks and ten variants per body slot have valid indexed geometry',async()=>{
-  const {bodyGeometry,installW140}=await import('../src/game/w140.ts');
+  const {readW140,installW140}=await import('../src/game/w140.ts');
   const {installE34BodyKitBuilder}=await import('../src/game/e34BodyKitBuilder.ts');
-  const primitives=bodyGeometry();
+  const primitives=readW140(readFileSync('public/models/w140/w140-body.glb')).primitives;
+  assert.ok(primitives.reduce((sum,p)=>sum+p.indices.length/3,0)>50000);
   assert.ok(['hood','trunk','glass','interior','headlight','taillightOuter'].every(role=>primitives.some(m=>m.nodeName===role)));
   globalThis.window={};
   try{
@@ -211,4 +212,28 @@ test('W140 body, stock Monoblocks and ten variants per body slot have valid inde
     }
     assert.ok(kit.buildRimStyle(0,1)[0].indices.length/3>5000);
   }finally{delete globalThis.window}
+});
+
+test('W140 GLB crushes at the front, then all panels return to the original shape',()=>{
+  const {car,step}=drive(tuning.DEFAULT_W140_TUNE);
+  const {primitives}=parseGlb(readFileSync('public/models/w140/w140-body.glb'));
+  car.vz=-47;
+  step(1,{},[{x:0,z:-3.2,w:8,h:.6,c:1,s:0,bound:10}]);
+  assert.ok(car.disabled&&car.damage.dents.length>0);
+  const damaged=car.damage;
+  car.repair();
+  for(const part of primitives){
+    const original=part.positions;
+    const moved=new Float32Array(original.length),wear=new Float32Array(original.length/3);
+    const role=['hood','trunk','glass'].includes(part.nodeName)?part.nodeName:'body';
+    deformGlbBuffer(original,moved,wear,damaged,role);
+    assert.ok(moved.every(Number.isFinite));
+    if(['hood','frontShell','body'].includes(part.nodeName)){
+      assert.ok(moved.some((v,i)=>Math.abs(v-original[i])>.05),part.nodeName);
+      assert.ok(wear.some(v=>v>.05),part.nodeName);
+    }
+    deformGlbBuffer(original,moved,wear,car.damage,role);
+    assert.deepEqual(moved,original);
+    assert.ok(wear.every(v=>v===0));
+  }
 });

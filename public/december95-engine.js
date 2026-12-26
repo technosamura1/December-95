@@ -9976,7 +9976,8 @@ function makeVehicle(merc){
  glbAeroGroup.add(glbTrunkAddonsPivot);
 
  // Build all contour-fitted NFS Underground 2 / Most Wanted E34 body parts from e34BodyKitBuilder!
- let syncLeather=null;
+ let syncLeather=null,stockTrim=null;
+ const stockFrontMeshes=[],stockRearMeshes=[];
  const KIT=merc?window.__D95_W140__.kit:window.__D95_E34_KIT__;
  const glbFrontAero=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildFrontBumper(idx),glbAeroGroup):null);
  const glbSkirts=Array.from({length:10},(_,idx)=>KIT?mountPartBuffers(KIT.buildSideSkirts(idx),glbAeroGroup):null);
@@ -10066,6 +10067,7 @@ function makeVehicle(merc){
   const matInterior=makeE34GlbMat({map:intMap,emissive:intEm,role:4});
   const matWheel=makeE34GlbMat({map:whlMap,mask:whlMask,role:5});
 
+  if(assets.stock)stockTrim=makeE34GlbMat({map:extMap,mask:extMask,emissive:extEm,role:0});
   glbPaintMats.push(matBody,matBodyCorr,matHood);
   glbHoodMats.push(matHood);
   glbWheelMats.push(matWheel);
@@ -10088,6 +10090,7 @@ function makeVehicle(merc){
    const role=assets.classifyE34PartRole(prim.nodeName,prim.materialName);
    const geo=buildGeo(prim);
    let mat=matBody;
+   if(stockTrim&&["frontShell","rearShell","cladding"].includes(role))mat=stockTrim;
    if(role==="interior")mat=matInterior;
    else if(role==="bodyCorrection")mat=matBodyCorr;
    else if(role==="hood")mat=matHood;
@@ -10097,6 +10100,10 @@ function makeVehicle(merc){
    if(merc)mat.side=2;
    const mesh=new ae(geo,mat);
    mesh.name=prim.nodeName;
+   if(assets.stock){
+    if(role==="frontShell"||role==="fog")stockFrontMeshes.push(mesh);
+    if(role==="rearShell")stockRearMeshes.push(mesh);
+   }
    if(role==="glass")mesh.renderOrder=4;
    if(role==="exhaust")glbStockExhaustMesh=mesh;
    if(role==="plate")glbPlateFront=mesh;
@@ -10167,6 +10174,12 @@ function makeVehicle(merc){
   X=""; // Force immediate lt(P) sync on next frame!
   const status={glbActive:true,meshCount:glbBodyGroup.children.length};
   if(merc){
+   status.stock=!!assets.stock;
+   if(assets.stock){
+    glbFrontPlateMesh.position.set(0,.41,-2.246);
+    glbRearPlateMesh.position.set(.753,-.292,0);
+    for(const b of blades)b.parent.position.y=.966;
+   }
    window.__D95_W140_STATUS__=status;
    let leather=-1;
    syncLeather=index=>{
@@ -10297,6 +10310,10 @@ function makeVehicle(merc){
   aeroMats.body.uniforms.uColor.value.copy(k);
   aeroMats.body.uniforms.uVinylColor.value.copy(vinylC);
   aeroMats.body.uniforms.uLivery.value=O.livery||0;
+  if(stockTrim){
+   stockTrim.uniforms.uPaintColor.value.copy(trimCol);
+   stockTrim.uniforms.uCarbon.value=O.trimAccent===3?1:0;
+  }
   aeroMats.trim.uniforms.uColor.value.copy(trimCol);
   aeroMats.trim.uniforms.uMode.value=((O.trimAccent||0)===3)?1:2;
   aeroMats.rimFace.uniforms.uColor.value.copy(J);
@@ -10522,6 +10539,7 @@ function makeVehicle(merc){
    };
    const hWrap=splitContainer(head),bWrap=splitContainer(back);
    for(const entry of glbDeformList){
+    if(!entry.mesh.visible)continue;
     if(entry.role==="hood"&&glbDetached.hood)continue;
     if(entry.role==="trunk"&&glbDetached.trunk)continue;
     if(entry.role==="plate"&&glbDetached.plate)continue;
@@ -10681,10 +10699,12 @@ function makeVehicle(merc){
      glbTrunkPivot.visible=false;
     }else if(k0===5&&!glbDetached.frontAero){
      glbDetached.frontAero=true;
+     for(const part of stockFrontMeshes){launchGlbPart(part,P,.5,.4);part.visible=false}
      const faM=glbFrontAero[P.tune?.frontBumper??0];
      if(faM&&faM.visible){launchGlbPart(faM,P,.5,.4);faM.visible=false;}
     }else if(k0===6&&!glbDetached.rearAero){
      glbDetached.rearAero=true;
+     for(const part of stockRearMeshes){launchGlbPart(part,P,-.5,.4);part.visible=false}
      const raM=glbRearAero[P.tune?.rearBumper??0];
      if(raM&&raM.visible){launchGlbPart(raM,P,-.5,.4);raM.visible=false;}
     }
@@ -10722,6 +10742,8 @@ function makeVehicle(merc){
     if(glbDetached.hood||glbDetached.trunk||glbDetached.frontAero||glbDetached.rearAero||glbDetached.plate){
      glbDetached.hood=glbDetached.trunk=glbDetached.frontAero=glbDetached.rearAero=glbDetached.plate=false;
      glbHoodPivot.visible=true;glbTrunkPivot.visible=true;
+     for(const part of stockFrontMeshes)part.visible=true;
+     for(const part of stockRearMeshes)part.visible=true;
      if(glbPlateFront)glbPlateFront.visible=true;
      glbFrontPlateMesh.visible=true;glbRearPlateMesh.visible=true;
      if(window.__D95_DESTRUCT_STATS__)window.__D95_DESTRUCT_STATS__.detachedPanels=0;
@@ -11772,7 +11794,7 @@ function Zd(i,t,syncSound){
  function syncUI(){
   It("shopModel").textContent=TUNE.modelName(l.engine,l.vehicle);
   for(const b of It('vehiclePicker').children)b.setAttribute('aria-pressed',String(+b.dataset.vehicle===l.vehicle));
-  It('w140Credit').hidden=l.vehicle!==1||activeTab!=='wheels';
+  It('w140Credit').hidden=l.vehicle!==1||!['body','wheels'].includes(activeTab);
   It("undoTune").disabled=Object.keys(original).every(key=>original[key]===l[key]);
   for(const tb of TABS){
    for(const def of (tb.items||[])){
