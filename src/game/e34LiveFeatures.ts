@@ -144,6 +144,7 @@ export interface E34LiveEffectsState {
   backfireBurstTimer: number;
   rotorHeat: number;      // 0..1 brake rotor glow heat
   bodyFrost: number;      // 0..1 winter slush/snow accumulation on lower body
+  salt: number; // Dried road salt stays on the sills until washed.
   hoodOpen: number;       // 0..1 smooth animation value
   trunkOpen: number;      // 0..1 smooth animation value
   hoodTarget: number;     // 0 or 1
@@ -193,6 +194,7 @@ export function createE34LiveEffectsState(): E34LiveEffectsState {
     backfireBurstTimer: 0,
     rotorHeat: 0,
     bodyFrost: 0,
+    salt: 0,
     hoodOpen: 0,
     trunkOpen: 0,
     hoodTarget: 0,
@@ -319,6 +321,8 @@ export function stepE34LiveEffects(
     const surfaceFactor = inp.surface === 'snow' ? 2.4 : inp.surface === 'ice' ? 1.5 : 0.85;
     const snowBonus = 0.55 + clamp01(inp.snowIntensity) * 0.95;
     const speedFactor = clamp01(inp.speed / 28);
+    const grit = inp.surface === "sand" ? 1 : inp.surface === "asphalt" ? .19 : .025;
+    st.salt = Math.min(.58, st.salt + dt * speedFactor * grit * .016);
     st.bodyFrost = clamp01(st.bodyFrost + dt * 0.011 * surfaceFactor * snowBonus * (0.35 + speedFactor));
   }
 

@@ -237,3 +237,125 @@ test('W140 GLB crushes at the front, then all panels return to the original shap
     assert.ok(wear.every(v=>v===0));
   }
 });
+
+for (const vehicle of [0,1]) {
+  const name = vehicle ? 'W140' : 'E34';
+  test(name+' uses four contacts on split ice, loads outside wheels and settles after a bump', () => {
+    const { car } = drive({vehicle});
+    car.vz = -12;
+    car.ay = 4;
+    const mixed = (x,z,w) => {
+      w.kind = x<0 ? 'ice' : 'rut';
+      w.rut = x>0 && z<0 ? 1 : 0;
+      w.distance = 9-z;
+      return x<0 ? .25 : .76;
+    };
+    car.step({turn:0,gas:0,brake:1,hand:false},mixed);
+    const [fl,rl,fr,rr] = car.rig.wheels;
+    assert.ok(fl.z < rl.z && fr.z < rr.z && fl.x < fr.x);
+    assert.ok(fl.load>fr.load && fl.mu<fr.mu && fr.travel<rr.travel);
+    assert.ok(car.rig.yaw>0 && Number.isFinite(car.yaw));
+    const flat = (_x,_z,w) => { w.distance=10; return .72; };
+    for(let i=0;i<240;i++)
+      handling.stepWheels(car.rig,{...car,ax:0,ay:0},flat,0,1,1.31,1.45,0,!!vehicle,1/120);
+    assert.ok(car.rig.wheels.every(w=>Math.abs(w.travel)<.01));
+  });
+  test(name+' puncture is local, the car can limp home, wheel loss disables drive until repair', () => {
+    const {car,step} = drive({vehicle});
+    car.impact(13,0,1,1.42,.8);
+    assert.deepEqual([...car.damage.flat],[false,false,true,false]);
+    assert.ok(!car.disabled && car.damage.strut[2]>0);
+    step(120,{gas:1});
+    assert.ok(car.speed>.25 && car.rig.drag>350 && car.rig.wheels[2].capacity<car.rig.wheels[0].capacity);
+    car.impact(26,0,1,1.42,.8);
+    assert.ok(car.damage.lost[2]&&car.disabled);
+    step(150,{gas:1});
+    assert.equal(car.gas,0);
+    car.repair();
+    assert.ok(!car.disabled && !car.damage.flat.some(Boolean) && !car.damage.lost.some(Boolean));
+    step(120,{gas:1});
+    assert.equal(car.rig.drag,0);
+    assert.ok(car.speed>1);
+  });
+}
+
+test('120 km route retains chosen branches, road geometry and tire surfaces on a return trip', () => {
+  const section=engine.slice(engine.indexOf('function pd(seed){'),engine.indexOf('// Each section owns'));
+  const path=vm.runInNewContext(section+curve[0]+'pd(1995)',{$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))});
+  const checkpoints=[],kinds=new Set();
+  let forks=0;
+  for(let i=0;i<1000;i++){
+    const d=path.district(i);
+    if(d.fork) path.commitFork(i,++forks%2?1:-1);
+    kinds.add(d.kind);
+    const s=i*120+71,x=path.center(s);
+    assert.ok(Number.isFinite(x) && Number.isFinite(path.slope(s)));
+    const wheel={};
+    path.grip(x,s,wheel);
+    checkpoints.push([x,d.kind,d.fork?.chosen,wheel.kind]);
+  }
+  assert.ok(forks>10 && ['rest','works','town','forest','field','stop'].every(kind=>kinds.has(kind)));
+  for(let i=999;i>=0;i--){
+    const d=path.district(i),s=i*120+71,x=path.center(s),wheel={};
+    path.grip(x,s,wheel);
+    assert.deepEqual([x,d.kind,d.fork?.chosen,wheel.kind],checkpoints[i]);
+  }
+  console.log('Road segments, forks and district types',checkpoints.length,forks,kinds.size);
+});
+
+test('both cars can hold a throttle slide and recover with countersteer',()=>{
+  for(const vehicle of [0,1]){
+    const {car,step}=drive({vehicle,tires:3},.54);
+    car.vz=-21;
+    step(56,{turn:.65,gas:.82});
+    step(24,{turn:.65,gas:.75,hand:true});
+    step(42,{turn:-.57,gas:.79});
+    assert.ok(Math.abs(car.side)>3 && car.forward>16);
+    step(204,{gas:.15});
+    assert.ok(Math.abs(car.yaw)<.055 && Math.abs(car.side)<.3 && car.forward>16);
+  }
+});
+
+test('snow can stop completely, and a storm produces gusts and ground spray',()=>{
+  const front=engine.slice(engine.indexOf('function winterFronts(){'),engine.indexOf('function carControls('));
+  const options={snowFreq:0,snowAmt:100,snowRate:100};
+  const uniforms={snowFall:{value:0},driftWind:{value:{x:0,y:0}},flurry:{value:0},
+    winter:{value:{set(x,y,z,w){Object.assign(this,{x,y,z,w})}}}};
+  const math=Object.create(Math);
+  math.random=()=>.96;
+  const advance=vm.runInNewContext(front+curve[0]+'winterFronts()',{
+    Math:math,Vn:options,re:uniforms,$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
+  });
+  assert.equal(advance(.1,.8,0),0);
+  assert.equal(uniforms.winter.value.y,0);
+  options.snowFreq=100;
+  let maxDrift=0,minWind=Infinity,maxWind=-Infinity;
+  for(let n=0;n<940;n++){
+    const amount=advance(.1,.8,n*.1);
+    const {x,y,z,w}=uniforms.winter.value;
+    assert.ok([amount,x,y,z,w].every(Number.isFinite));
+    maxDrift=Math.max(maxDrift,y);
+    if(advance.state.label==='Метель'){maxWind=Math.max(maxWind,x);minWind=Math.min(minWind,x)}
+  }
+  assert.ok(maxDrift>.75 && maxWind-minWind>2);
+  options.snowFreq=0;
+  assert.equal(advance(.1,.8,94),0);
+  assert.equal(uniforms.winter.value.y,0);
+});
+
+test('grit accumulates faster on treated roads and survives warming in the garage',async()=>{
+  const {createE34LiveEffectsState,stepE34LiveEffects}=await import('../src/game/e34LiveFeatures.ts');
+  function driveOn(surface,speed){
+    const state=createE34LiveEffectsState();
+    const input={surface,speed,dt:.05,rpm:2400,gas:.4,brake:0,handbrake:0,slip:0,gear:3,
+      reverse:false,running:true,snowIntensity:.6,inGarage:false,engineStage:1,turboStage:0,
+      exhaustStage:0,nosActive:false};
+    for(let i=0;i<500;i++)stepE34LiveEffects(state,input);
+    const salt=state.salt;
+    for(let i=0;i<600;i++)stepE34LiveEffects(state,{...input,inGarage:true,speed:0,running:false});
+    assert.equal(state.salt,salt);
+    return salt;
+  }
+  assert.equal(driveOn('sand',0),0);
+  assert.ok(driveOn('sand',22)>driveOn('snow',22));
+});
