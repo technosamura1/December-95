@@ -1,0 +1,10 @@
+{
+  "name": "Декабрь, 1995",
+  "short_name": "December 95",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0c1426",
+  "theme_color": "#0c1426"
+}
