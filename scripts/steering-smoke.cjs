@@ -70,6 +70,31 @@ const assert = require('node:assert/strict');
     await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     console.log('Snow exit',result);
     assert.ok(result.speed>4 && !result.disabled && !result.crash);
+    // Pin the nose against the barrier, release the pedal, then recover with one tap.
+    const jam=await page.evaluate(()=>{
+      const d=window.__D95_DEBUG__,r=d.getHighway(),c=d.car,s=38;
+      const side=-r.path.district(0).stopSide;
+      c.reset(r.path.center(s)+side*(r.path.roadHalf(s)-.2),r.originS-s,side*Math.PI/2);
+      c.wear=.30;
+      const input={gas:1,brake:0,turn:0,hand:false};
+      for(let i=0;i<200;i++)r.step(c,input,1/120);
+      input.gas=0;
+      for(let i=0;i<24;i++)r.step(c,input,1/120);
+      return {wear:c.wear,trip:r.trip,stall:c.shoulderStall};
+    });
+    console.log('Blocked on shoulder',jam);
+    assert.ok(jam.stall>=1.5);
+    await tap('#rescue');
+    const recovered=await page.evaluate(()=>{
+      const d=window.__D95_DEBUG__,r=d.getHighway(),c=d.car,s=r.originS-c.z;
+      return {wear:c.wear,trip:r.trip,stall:c.shoulderStall,
+        onRoad:Math.abs(c.x-r.path.center(s))<r.path.roadHalf(s)-.6,
+        hidden:document.getElementById('rescue').hidden};
+    });
+    console.log('Touch recovery',jam,recovered);
+    assert.ok(recovered.onRoad && recovered.hidden && recovered.stall===0);
+    assert.equal(recovered.wear,jam.wear);
+    assert.ok(Math.abs(recovered.trip-jam.trip)<1);
     await client.detach();
     await page.screenshot({path:'screenshots/steering.jpg'});
     assert.deepEqual(errors,[]);

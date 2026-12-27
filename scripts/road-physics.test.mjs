@@ -673,3 +673,48 @@ test('snow still slows coasting cars and cannot move a car with its engine off',
   };
   assert.ok(coast('snow')<coast('asphalt')-1);
 });
+
+test('partial pedal and full steering clear either snowy rail in forward and reverse',()=>{
+  const path=northernRoad(1995),start=1000;
+  path.commitFork(5,-1);
+  const x=path.center(start),half=path.roadHalf(start);
+  const grip=(x,z,w)=>path.grip(x,-z,w)*.8;
+  for(const vehicle of [0,1]) for(const side of [-1,1]) for(const dir of [-1,1]){
+    const {car}=drive(tuning.normalizeTuneState({vehicle}));
+    car.reset(x+side*(half+1.3),-start,0);
+    Object.assign(car,{wear:.3,temp:80});
+    const rail={x:x+side*(half+2.35),z:-start,w:.15,h:40,s:0,c:1,bound:44};
+    const input={gas:dir>0?.4:0,brake:dir<0?.4:0,turn:-side,hand:false};
+    for(let i=0;i<780 && Math.abs(car.x-x)>half-1;i++){
+      car.surface=path.surfaceInfo(car.x,-car.z).kind;
+      car.step(input,grip,[rail]);
+      assert.ok(car.shoulderStall<1.5);
+    }
+    assert.ok(Math.abs(car.x-x)<=half-1 && car.forward*dir>0 && !car.disabled,
+      JSON.stringify({vehicle,side,dir,x:car.x}));
+  }
+});
+
+test('touch recovery waits for a failed pull-away, survives release and clears on reset or exit',()=>{
+  const {car}=drive({});
+  const sample=(x,z,w)=>{w.kind=z<0?'snow':'asphalt';return w.kind==='snow'?.37:.62};
+  const rail={x:0,z:-2.51,w:10,h:.15,s:0,c:1,bound:12};
+  function hold(frames,gas,hand=false){
+    for(let i=0;i<frames;i++)car.step({gas,turn:0,brake:0,hand},sample,[rail]);
+  }
+  car.surface='asphalt'; // Only the front wheels are over the edge.
+  hold(300,0);
+  hold(300,1,true);
+  hold(100,1);
+  assert.ok(car.shoulderStall<1.5);
+  hold(120,1);
+  hold(240,0);
+  assert.ok(car.shoulderStall>=1.5 && car.speed<.1);
+  car.reset(0,0,0);
+  assert.equal(car.shoulderStall,0);
+  hold(240,1);
+  assert.ok(car.shoulderStall>=1.5);
+  car.vz=2;
+  hold(1,0);
+  assert.equal(car.shoulderStall,0);
+});
