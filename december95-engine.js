@@ -3933,7 +3933,7 @@ impact(speed,forward,side,arm=forward*1.47,sharp=0){
  this.shock=Math.max(this.shock,$t(speed/30));
  this.revision++
 }
-reset(t,e,n){this.rig=window.__D95_UPGRADE__.createWheelRig();this.performance=window.__D95_TUNE__.computePerformanceStats(this.tune);this.maxKmh=this.performance.topSpeedKmh;this.tail=null;this.shock=0;this.scrape=0;this.sputter=0;this.jolt={p:0,r:0,h:0};this.sparks=[];Object.assign(this,{crash:null,x:t,z:e,angle:n,vx:0,vz:0,speed:0,forward:0,side:0,yaw:0,steer:0,ax:0,ay:0,gas:0,brake:0,hand:0,slip:0,spin:0,gear:1,rpm:this.ignitionOff?0:800,rearGrip:1,hit:0,rev:!1,roadSlope:0,roadAssist:false,curveAhead:0,cruiseActive:!1})}
+reset(t,e,n){this.rig=window.__D95_UPGRADE__.createWheelRig();this.performance=window.__D95_TUNE__.computePerformanceStats(this.tune);this.maxKmh=this.performance.topSpeedKmh;this.tail=null;this.shock=0;this.scrape=0;this.sputter=0;this.jolt={p:0,r:0,h:0};this.sparks=[];Object.assign(this,{shoulderStall:0,crash:null,x:t,z:e,angle:n,vx:0,vz:0,speed:0,forward:0,side:0,yaw:0,steer:0,ax:0,ay:0,gas:0,brake:0,hand:0,slip:0,spin:0,gear:1,rpm:this.ignitionOff?0:800,rearGrip:1,hit:0,rev:!1,roadSlope:0,roadAssist:false,curveAhead:0,cruiseActive:!1})}
 stepThermal(dt){
  const amb=-8;
  if(this.obcAlertTime>0)this.obcAlertTime=Math.max(0,this.obcAlertTime-dt);
@@ -3998,19 +3998,38 @@ step(t,e,n=[]){
  const wFL=this.damage.wheels[0],wFR=this.damage.wheels[2],wRL=this.damage.wheels[1],wRR=this.damage.wheels[3];
  const wPull=.17*(wFL-wFR)+.06*(wRL-wRR)+(this.tieRod||0)*.25;
  const wShudder=Math.max(wFL,wFR)>.38?Math.sin(re.clock.value*(8+h*2.1))*Math.max(wFL,wFR)*.07:0;
- let __up=window.__D95_UPGRADE__;if(__up){let __sr=__up.computeSteeringAssist({rawTurn:t.turn,speed:c,forwardSpeed:o,lateralSpeed:a,yawRate:l,rearGrip:this.rearGrip,handbrake:g,drift,steering:__ts.steering,wheelDamageFrontMax:Math.max(wFL,wFR),wheelPull:wPull,wheelShudder:wShudder,currentSteer:this.steer,dt:merc?le*.84:le});this.steer=__sr.nextSteer;}else{let x=(t.turn*(1-.34*Math.max(wFL,wFR))+wPull+wShudder)*v;this.steer=rx(this.steer,x,le*(x*this.steer<=0?3.6:1.95+S*1.4)/(1+c*.05));}let T=Math.sin(this.steer),A=Math.cos(this.steer),E=a+$r*l,L=a-Ys*l,b=Math.atan2(E*A-o*T,Math.hypot(2.35,o*A+E*T)),M=Math.atan2(L,Math.hypot(2.35,o)),D=$t((Ys-.53*this.ax/nh)/sx,.33,.69),V=Math.min(.09,Math.abs(this.ay)*.011),U=ss*nh*D*u*d*(1-V),F=ss*nh*(1-D)*f*d*(1-V*.74)*(1-.21*drift);
+ // Avoid ploughing the front wheels into a rail when backing out of snow.
+ // Only soften large steering inputs at walking speed, keeping fine corrections.
+ const backing=this.rev&&this.surface==='snow'&&m<0&&!t.hand;
+ const turnLimit=backing?1-.62*$t(1-c/4):1;
+ const steerInput=$t(t.turn,-turnLimit,turnLimit);
+ let __up=window.__D95_UPGRADE__;if(__up){let __sr=__up.computeSteeringAssist({rawTurn:steerInput,speed:c,forwardSpeed:o,lateralSpeed:a,yawRate:l,rearGrip:this.rearGrip,handbrake:g,drift,steering:__ts.steering,wheelDamageFrontMax:Math.max(wFL,wFR),wheelPull:wPull,wheelShudder:wShudder,currentSteer:this.steer,dt:merc?le*.84:le});this.steer=__sr.nextSteer;}else{let x=(t.turn*(1-.34*Math.max(wFL,wFR))+wPull+wShudder)*v;this.steer=rx(this.steer,x,le*(x*this.steer<=0?3.6:1.95+S*1.4)/(1+c*.05));}let T=Math.sin(this.steer),A=Math.cos(this.steer),E=a+$r*l,L=a-Ys*l,b=Math.atan2(E*A-o*T,Math.hypot(2.35,o*A+E*T)),M=Math.atan2(L,Math.hypot(2.35,o)),D=$t((Ys-.53*this.ax/nh)/sx,.33,.69),V=Math.min(.09,Math.abs(this.ay)*.011),U=ss*nh*D*u*d*(1-V),F=ss*nh*(1-D)*f*d*(1-V*.74)*(1-.21*drift);
  const hotSputter=(this.overheat||0)>.42&&Math.sin(re.clock.value*21.7)>(1.05-(this.overheat||0)*.75);
  const sputterCut=(hotSputter||(this.damage.engine>.52&&Math.sin(re.clock.value*17.3+Math.sin(re.clock.value*4.7)*3)>(1.18-this.damage.engine*.65)))?.35:1;
  this.sputter=sputterCut<1?1:this.sputter*.88;
  const coldLag=this.temp<35?(1-.08*$t((35-this.temp)/43)):1;
  const heatLoss=1-(this.overheat||0)*.44;
- const gasShaped=this.gas*(1-.32*loose*(1-p)*(1-drift));
- const nosPwr=__ts.nosPower;
- const nosWant=!!t.nos&&nosPwr>0&&this.gas>.25&&o>1.5&&!this.ignitionOff&&!this.disabled&&(this.nosFuel||0)>.02;this.nosActive=nosWant;if(nosWant){this.nosFuel=Math.max(0,(this.nosFuel||1)-le*.28);}else{this.nosFuel=Math.min(1,(this.nosFuel||0)+le*.09);}const nosMult=nosWant?(1+nosPwr):1;let motorForce=gasShaped*sputterCut*coldLag*heatLoss*(__ts.powerMult||1)*nosMult*(1-this.wear*.36-this.damage.engine*.26)*(this.gas<0?3450*$t((10+o)/3):(5050+565*er((h-10)/13))/(1+(h/94)**2));
- // Snow resistance builds with speed. Don't apply the rough-surface
- // penalty a second time when the driven wheels are still on the shoulder.
+ // At full steering lock against a rail, the front tires scrub away most
+ // of the available reverse thrust. Ease in extra pedal response on snow.
  const inDeepSnow=this.surface==='snow';
  const snowRear=rig.wheels[1].kind==='snow'||rig.wheels[3].kind==='snow';
+ const snowPull=(inDeepSnow||snowRear)&&this.brake<.02&&!t.hand&&m*this.gas>0
+   ? $t((5-c)/3)*(1-g) : 0;
+ const response=1-.32*loose*(1-p)*(1-drift);
+ const lowGear=this.rev?4:1;
+ const gasShaped=this.gas*(response+snowPull*((1+lowGear)/(1+lowGear*p)-response));
+ const nosPwr=__ts.nosPower;
+ const nosWant=!!t.nos&&nosPwr>0&&this.gas>.25&&o>1.5&&!this.ignitionOff&&!this.disabled&&(this.nosFuel||0)>.02;this.nosActive=nosWant;if(nosWant){this.nosFuel=Math.max(0,(this.nosFuel||1)-le*.28);}else{this.nosFuel=Math.min(1,(this.nosFuel||0)+le*.09);}const nosMult=nosWant?(1+nosPwr):1;let motorForce=gasShaped*sputterCut*coldLag*heatLoss*(__ts.powerMult||1)*nosMult*(1-this.wear*.36-this.damage.engine*.26)*(this.gas<0?3450*$t((10+o)/3):(5050+565*er((h-10)/13))/(1+(h/94)**2));
+ // Keep the touch recovery button available after the driver lifts a finger.
+ // A car pointing into the rail may have only its front wheels in the snow.
+ const bySnow=inDeepSnow||snowRear||rig.wheels[0].kind==='snow'||rig.wheels[2].kind==='snow';
+ if(!bySnow||c>1.5||this.ignitionOff||this.disabled)this.shoulderStall=0;
+ else if(this.shoulderStall<1.5){
+  const trying=c<.65&&Math.abs(m)>.15&&_===0&&!t.hand;
+  this.shoulderStall=trying?this.shoulderStall+le:0;
+ }
+ // Snow resistance builds with speed. Don't apply the rough-surface
+ // penalty a second time when the driven wheels are still on the shoulder.
  const snowDrag=inDeepSnow?o*(54+3.2*c)+$t(o/8,-1,1)*1180:0;
  const rolling=!inDeepSnow&&!snowRear&&f<.46&&f>.29?1200:200+(1-p)*255;
  let resistance=o*(.382*c+8.4)+$t(o*3,-1,1)*rolling+snowDrag;
@@ -13455,9 +13474,10 @@ if(t.popCd>0)t.popCd-=Mt;if((t.tune.exhaust>=2||t.tune.turbo>=3)&&!t.ignitionOff
 syncNightRace();
 const rescue=It("rescue");
 const outGas=a&&t.fuel<=0&&!t.disabled&&t.speed<3.5;
-const message=t.disabled?(a?"Открыть ремонт":"Вызвать эвакуатор"):outGas?"Эвакуатор до ближайшей АЗС":(a?"Вернуться на трассу":"Вернуться на дорогу");
+const stuckOnShoulder=a&&t.shoulderStall>=1.5&&!controls.open&&!t.ignitionOff&&!t.refueling;
+const message=t.disabled?(a?"Открыть ремонт":"Вызвать эвакуатор"):outGas?"Эвакуатор до ближайшей АЗС":a?.nightRace.phase==='race'?"Сойти и вернуться на трассу":(a?"Вернуться на трассу":"Вернуться на дорогу");
 if(rescue.dataset.text!==message){rescue.dataset.text=message;rescue.firstChild.textContent=message+" "}
-rescue.hidden=!(t.disabled||outGas||t.crash&&(t.crash.settled||t.crash.time>1.25));
+rescue.hidden=!(t.disabled||outGas||stuckOnShoulder||t.crash&&(t.crash.settled||t.crash.time>1.25));
 const startBtn=It("startBtn");
 startBtn.hidden=!(t.ignitionOff&&!t.disabled&&!t.refueling&&t.fuel>0&&!t.cabin?.starter&&t.speed<.65&&!controls.open&&rescue.hidden);
 It("condition").classList.toggle("broken",t.disabled);
