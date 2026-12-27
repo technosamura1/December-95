@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Уличная репутация · 2.8</title>
+<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Уличная репутация · 2.8.1</title>
 <meta name="description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
-<meta property="og:title" content="DECEMBER '95 · Уличная репутация · 2.8" />
+<meta property="og:title" content="DECEMBER '95 · Уличная репутация · 2.8.1" />
 <meta property="og:description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
 <meta property="og:type" content="website" />
 
@@ -2828,6 +2828,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #sheet .aaa-brand{gap:1px!important;padding-bottom:4px!important}
  #sheet #wallet{font-size:12px!important;min-height:18px}
 }
+#careerConflict{width:min(360px,92vw);color:#e2ebff;font:16px/1.35 var(--px-font);background:#10182c;border:2px solid #718ab9;padding:18px}
+#careerConflict::backdrop{background:#040916c9}
+#careerConflict button{width:100%;margin-top:12px;padding:12px;background:#ffb450;color:#221407;font:16px/1 var(--px-font)}
 #visitPlace,#regionPanel{font:15px/1.35 var(--px-font,monospace);letter-spacing:0}
 #visitPlace{position:fixed;top:max(18%,64px);left:50%;transform:translateX(-50%);z-index:16;max-width:90vw;min-height:44px;background:#192838;color:#ffdd9b;border:2px solid #ca9753;white-space:nowrap;pointer-events:auto;padding:10px 15px}
 body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) #visitPlace{display:none!important}
@@ -2853,6 +2856,9 @@ body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) 
  #regionPanel article{width:min(600px,96vw)}
 }
 </style>
+<dialog id="careerConflict">В другой вкладке есть более новое сохранение. Загрузи его, чтобы продолжить.
+ <button id="loadLatest" type="button">Загрузить сохранение</button>
+</dialog>
 <div id="duel" hidden>
  <span id="raceCity"></span>
  <div id="raceDriver"></div>
@@ -2908,6 +2914,6 @@ body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) 
 </aside></div>
 <div id="loader"><div style="text-align:center"><h1>DECEMBER '95</h1><div id="loadErr" style="margin-top:16px;font:400 14px/1.45 var(--px-font);color:#ffb04a;max-width:88vw;word-break:break-word;opacity:.92">PIXEL ART EDITION · загрузка...</div></div></div>
 <script>(function(){var el=document.getElementById("loadErr");function show(m){if(el){el.style.color="#ff6b4a";el.textContent="Ошибка: "+m;}}window.addEventListener("error",function(e){show((e.message||"Script error")+(e.lineno?" (стр. "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||String(e.reason));});})();</script>
-<script type="module" src="./src/main.js?v=e6cd6caec25e"></script>
+<script type="module" src="./src/main.js?v=b22efccb0532"></script>
 </body>
 </html>

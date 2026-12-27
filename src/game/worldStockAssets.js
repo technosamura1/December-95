@@ -1,5 +1,5 @@
-import { parseGlb } from './glbParser.js?v=e6cd6caec25e';
-import { detectSoftwareWebGL } from './e34TextureEnhancer.js?v=e6cd6caec25e';
+import { parseGlb } from './glbParser.js?v=b22efccb0532';
+import { detectSoftwareWebGL } from './e34TextureEnhancer.js?v=b22efccb0532';
 export function classifyTrafficMaterial(carId, _nodeName, materialName) {
     const m = materialName.toLowerCase();
     if (carId === 'vaz2107') {
