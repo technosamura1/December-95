@@ -518,3 +518,15 @@ test('traffic, a closed crossing, recovery, breakdown and police are respected',
   assert.equal(q.phase,'idle');
   assert.equal(q.result,'');
 });
+
+test('rival clears the oncoming lane after signalling and can pass the player again',()=>{
+  const {q,tick,pos,player}=nightDrive();
+  for(let i=0;i<1200&&q.phase!=='offer';i++)tick();
+  assert.ok(q.accept());
+  for(let i=0;i<155;i++)tick([{dir:-1,s:q.s+119-i*.34,speed:14,hit:{x:0}}]);
+  assert.equal(q.lane,1);
+  q.s=pos()-32;
+  player.speed=19;
+  for(let i=0;i<150;i++)tick();
+  assert.equal(q.lane,-1);
+});

@@ -74,7 +74,7 @@ export class NightRace {
       for(const other of traffic){
         if(other.active===false || other.state==='idle')continue;
         const gap=other.s-x;
-        if(gap> -62 && gap<(other.dir===-1 && side<0?Math.max(135,p.speed*4+75):56))return;
+        if(gap> -62 && gap<(other.dir===-1 && side<0?Math.max(155,p.speed*4+110):56))return;
       }
       this.lastLeg=leg;
       this.s=x-44;
@@ -131,15 +131,20 @@ export class NightRace {
           if(d>0 && d<ahead){ahead=d;leader=other.speed??0}
         }
       }
-      if(Math.abs(gap)<9){
+      if(Math.abs(gap)<6.5){
         if(p.x<path.center(x))leftClear=false;
         else rightClear=false;
       }
-      if(incoming<100 && rightClear && (gap>10 || gap< -10))this.targetLane=1;
-      else if(ahead<Math.max(39,this.speed*1.7) && leftClear && incoming>155)this.targetLane=-1;
+      // Leave room for an oncoming car after the pass. If the player has pulled
+      // ahead, treat them like a slower leader and look for another passing gap.
+      const playerRight=p.x>=path.center(x);
+      const canPass=leftClear && incoming>155;
+      if(incoming<125 && rightClear)this.targetLane=1;
+      else if(this.phase==='race' && gap< -7 && gap> -48 && playerRight && p.speed<target && canPass)this.targetLane=-1;
+      else if(ahead<Math.max(39,this.speed*1.7) && canPass)this.targetLane=-1;
       else if((this.phase==='race'||this.phase==='leaving') && Math.abs(gap)>19 && ahead>75 && rightClear)this.targetLane=1;
       if(this.targetLane>0)target=Math.min(target,Math.sqrt(Math.max(0,leader*leader+22*(ahead-10))));
-      if(gap< -4 && (p.x-path.center(x))*this.targetLane>0)
+      if(gap< -4 && (playerRight===(this.targetLane>0)))
         target=Math.min(target,Math.max(0,p.speed+(-gap-9)*.95));
       this.target=clamp(target,0,82);
     }
