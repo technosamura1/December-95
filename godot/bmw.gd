@@ -61,14 +61,14 @@ func build(road):
   add_child(p)
   p.position=Vector3(side*.784,.24,1.62)
   p.local_coords=false
-  p.amount=74
+  p.amount=54
   p.lifetime=.86
   p.direction=Vector3(side*.45,.34,1.)
   p.gravity=Vector3(0,-.9,0)
   p.initial_velocity_min=1.2
   p.initial_velocity_max=3.6
   p.spread=26
-  p.scale_amount_min=.17
+  p.scale_amount_min=.11
   p.scale_amount_max=.53
   p.mesh=QuadMesh.new()
   var powder=StandardMaterial3D.new()
@@ -76,9 +76,19 @@ func build(road):
   powder.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   powder.vertex_color_use_as_albedo=true
   powder.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+  var cloud=GradientTexture2D.new()
+  cloud.width=32
+  cloud.height=32
+  cloud.fill=GradientTexture2D.FILL_RADIAL
+  cloud.fill_from=Vector2(.5,.5)
+  cloud.fill_to=Vector2(.5,0.)
+  cloud.gradient=Gradient.new()
+  cloud.gradient.offsets=PackedFloat32Array([0.,.40,.75,1.])
+  cloud.gradient.colors=PackedColorArray([Color.WHITE,Color(1.,1.,1.,.54),Color(1.,1.,1.,.14),Color(1.,1.,1.,0.)])
+  powder.albedo_texture=cloud
   p.material_override=powder
   p.color_ramp=Gradient.new()
-  p.color_ramp.colors=PackedColorArray([Color(.72,.79,1,.51),Color(.48,.63,.87,0)])
+  p.color_ramp.colors=PackedColorArray([Color(.72,.79,1,.38),Color(.48,.63,.87,0)])
   p.emitting=false
   wake.append(p)
  var imprint=MeshInstance3D.new()
@@ -108,7 +118,7 @@ func update_car(dt:float,vel:float,steer:float,braking:bool,loose:bool,sliding:b
  beam_mat.set_shader_parameter("haze",climate.y)
  for p in wake:
   p.emitting=abs(vel)>1.5
-  p.scale_amount_max=.65 if loose or sliding else .26+climate.z*.21
+  p.scale_amount_max=.65 if loose or sliding else .32+climate.z*.21
  age+=dt*(1.+climate.z*3.)
  var axle=position+transform.basis.z*1.45
  axle.y=.036
