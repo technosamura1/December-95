@@ -1,5 +1,5 @@
-import { parseGlb } from './glbParser.js?v=392b6f167a11';
-import { WORLD_MODEL_CATALOG, WORLD_MODEL_BY_ID, CITY_VISUAL_PROFILES, getCityProfile, selectCityBuilding, ensureRoadClearance, classifyWorldGlbMaterial, winterizeBaseColor } from './worldModelCatalog.js?v=392b6f167a11';
+import { parseGlb } from './glbParser.js?v=bba3cf481129';
+import { WORLD_MODEL_CATALOG, WORLD_MODEL_BY_ID, CITY_VISUAL_PROFILES, getCityProfile, selectCityBuilding, ensureRoadClearance, classifyWorldGlbMaterial, winterizeBaseColor } from './worldModelCatalog.js?v=bba3cf481129';
 function computeFlatNormals(positions, indices) {
     const normals = new Float32Array(positions.length);
     const triCount = indices ? Math.floor(indices.length / 3) : Math.floor(positions.length / 9);
@@ -287,6 +287,8 @@ async function decodeGlbImages(parsed) {
 }
 const PRIORITY_TIER_1 = new Set([
     'soviet_1lg600a',
+    'soviet_1lg_tower',
+    'soviet_1lg_5floor',
     'soviet_khrushchevka',
     'soviet_panel_big',
     'soviet_brick_garage',
@@ -349,13 +351,28 @@ export function installWorldModelLoader() {
     const worldSpecs = WORLD_MODEL_CATALOG.filter((s)=>s.category !== 'traffic');
     const loaded = new Map();
     const listeners = new Set();
+    const rawUrlCache = new Map();
     let failedCount = 0;
+    const fetchParsedUrl = (url)=>{
+        let p = rawUrlCache.get(url);
+        if (!p) {
+            p = (async ()=>{
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const parsed = parseGlb(await resp.arrayBuffer());
+                const canvases = await decodeGlbImages(parsed);
+                return {
+                    parsed,
+                    canvases
+                };
+            })();
+            rawUrlCache.set(url, p);
+        }
+        return p;
+    };
     const loadOne = async (spec)=>{
         try {
-            const resp = await fetch(spec.url);
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const parsed = parseGlb(await resp.arrayBuffer());
-            const canvases = await decodeGlbImages(parsed);
+            const { parsed, canvases } = await fetchParsedUrl(spec.url);
             const model = normalizeParsedWorldGlb(spec, parsed, canvases);
             loaded.set(spec.id, model);
             for (const cb of listeners){

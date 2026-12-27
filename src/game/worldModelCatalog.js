@@ -603,6 +603,49 @@ export const WORLD_MODEL_CATALOG = [
         sourceUrl: 'https://sketchfab.com/3d-models/1lg-600a-lite-ussr-panel-house-from-leningrad-fc32a61113be40c89f2c65015e03e93c'
     },
     {
+        id: 'soviet_1lg_tower',
+        category: 'buildings',
+        url: './models/buildings/soviet_1lg600a.glb',
+        targetHeight: 39.0,
+        xzStretch: [
+            1.18,
+            1.18
+        ],
+        cropBounds: {
+            minX: -14,
+            maxX: 14,
+            minZ: -14,
+            maxZ: 14
+        },
+        litWindows: true,
+        source: 'Sketchfab Archive (CC BY-SA 4.0)',
+        author: 'Shotkey',
+        license: 'CC BY-SA 4.0',
+        sourceUrl: 'https://sketchfab.com/3d-models/1lg-600a-lite-ussr-panel-house-from-leningrad-fc32a61113be40c89f2c65015e03e93c'
+    },
+    {
+        id: 'soviet_1lg_5floor',
+        category: 'buildings',
+        url: './models/buildings/soviet_1lg600a.glb',
+        targetHeight: 16.5,
+        xzStretch: [
+            1.10,
+            0.78
+        ],
+        yawOffset: Math.PI * 0.5,
+        cropBounds: {
+            minX: 78,
+            maxX: 98,
+            minZ: -12,
+            maxZ: 48
+        },
+        litWindows: true,
+        source: 'Sketchfab Archive (CC BY-SA 4.0)',
+        author: 'Shotkey',
+        license: 'CC BY-SA 4.0',
+        sourceUrl: 'https://sketchfab.com/3d-models/1lg-600a-lite-ussr-panel-house-from-leningrad-fc32a61113be40c89f2c65015e03e93c'
+    },
+    {
         id: 'soviet_khrushchevka',
         category: 'buildings',
         url: './models/buildings/soviet_khrushchevka.glb',
@@ -780,8 +823,9 @@ export const CITY_VISUAL_PROFILES = [
         name: 'Невск',
         primaryBuildings: [
             'soviet_1lg600a',
-            'soviet_khrushchevka',
-            'soviet_panel_big'
+            'soviet_1lg_tower',
+            'soviet_panel_big',
+            'soviet_khrushchevka'
         ],
         landmarkBuilding: 'soviet_1lg600a',
         industrialBuildings: [
@@ -791,7 +835,6 @@ export const CITY_VISUAL_PROFILES = [
         ],
         streetProps: [
             'soviet_bus_stop',
-            'kiosk',
             'soviet_payphone',
             'bench',
             'dumpster'
@@ -807,11 +850,12 @@ export const CITY_VISUAL_PROFILES = [
         cityIndex: 1,
         name: 'Ладожск',
         primaryBuildings: [
+            'soviet_1lg_tower',
             'soviet_panel_big',
             'soviet_khrushchevka',
-            'soviet_1lg600a'
+            'soviet_1lg_5floor'
         ],
-        landmarkBuilding: 'soviet_panel_big',
+        landmarkBuilding: 'soviet_1lg_tower',
         industrialBuildings: [
             'soviet_brick_garage',
             'factory_hall',
@@ -819,7 +863,6 @@ export const CITY_VISUAL_PROFILES = [
         ],
         streetProps: [
             'soviet_bus_stop',
-            'kiosk',
             'soviet_payphone',
             'dumpster',
             'metal_barrel',
@@ -836,6 +879,7 @@ export const CITY_VISUAL_PROFILES = [
         cityIndex: 2,
         name: 'Рудный',
         primaryBuildings: [
+            'soviet_1lg_5floor',
             'soviet_khrushchevka',
             'soviet_panel_big',
             'soviet_1lg600a'
@@ -866,8 +910,8 @@ export const CITY_VISUAL_PROFILES = [
         name: 'Сосновск',
         primaryBuildings: [
             'soviet_khrushchevka',
-            'soviet_1lg600a',
-            'soviet_panel_big'
+            'soviet_1lg_5floor',
+            'soviet_1lg600a'
         ],
         landmarkBuilding: 'village_gable',
         industrialBuildings: [
@@ -892,11 +936,12 @@ export const CITY_VISUAL_PROFILES = [
         cityIndex: 4,
         name: 'Приморск',
         primaryBuildings: [
-            'soviet_khrushchevka',
+            'soviet_1lg_5floor',
             'soviet_1lg600a',
-            'soviet_panel_big'
+            'soviet_khrushchevka',
+            'soviet_1lg_tower'
         ],
-        landmarkBuilding: 'soviet_khrushchevka',
+        landmarkBuilding: 'soviet_1lg_5floor',
         industrialBuildings: [
             'soviet_brick_garage',
             'factory_hall',
@@ -904,7 +949,6 @@ export const CITY_VISUAL_PROFILES = [
         ],
         streetProps: [
             'soviet_bus_stop',
-            'kiosk',
             'soviet_payphone',
             'bench',
             'trash_bin'
@@ -984,7 +1028,7 @@ export function classifyWorldGlbMaterial(modelId, category, materialName, baseCo
     if (modelId === 'soviet_payphone') {
         return 4;
     }
-    if (modelId === 'soviet_fence_po2' || modelId === 'soviet_1lg600a' || modelId === 'soviet_panel_big') {
+    if (modelId === 'soviet_fence_po2' || modelId === 'soviet_1lg600a' || modelId === 'soviet_1lg_tower' || modelId === 'soviet_1lg_5floor' || modelId === 'soviet_panel_big') {
         return 0;
     }
     if (modelId === 'streetlight_single' && (m === 'light' || m === 'glass')) {
