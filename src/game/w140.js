@@ -1,6 +1,6 @@
-import { parseGlb } from './glbParser.js?v=400288a7cbbe';
-import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=400288a7cbbe';
-import { packedRim, vertexCount } from './monoblock.js?v=400288a7cbbe';
+import { parseGlb } from './glbParser.js?v=e6cd6caec25e';
+import { MeshAcc, computeVertexNormals, addFrontLip, addRearValance, e34RoofY, e34TrunkY } from './e34BodyKitBuilder.js?v=e6cd6caec25e';
+import { packedRim, vertexCount } from './monoblock.js?v=e6cd6caec25e';
 function makeAtlas() {
     const layer = ()=>{
         const canvas = document.createElement('canvas');
