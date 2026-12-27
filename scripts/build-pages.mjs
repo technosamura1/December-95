@@ -34,12 +34,13 @@ write('assets/fonts/pixel-fonts.css', read('public/assets/fonts/pixel-fonts.css'
 
 function compile(path) {
   const code = stripTypeScriptTypes(read(path), { mode: 'transform' })
-    .replace(/(from\s+['"]\.[^'"]+)\.ts(['"])/g, '$1.js' + version + '$2')
+    .replace(/(from\s+['"]\.[^'"]+)\.(?:ts|js)(['"])/g, '$1.js' + version + '$2')
     .replace(/(['"])\/(models\/|textures\/|december95-engine\.js)/g, '$1./$2')
     .replace('./december95-engine.js', './december95-engine.js' + version);
   write(path.replace(/\.tsx?$/, '.js'), code);
 }
 compile('src/main.tsx');
 for (const name of readdirSync('src/game')) {
+  if (name.endsWith('.js') && !name.endsWith('.test.js')) write('src/game/' + name, read('src/game/' + name));
   if (name.endsWith('.ts') && !name.endsWith('.test.ts')) compile('src/game/' + name);
 }

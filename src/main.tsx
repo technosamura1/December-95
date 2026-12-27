@@ -1,3 +1,7 @@
+import { createRoad } from './game/road.js';
+import { buildRoadMesh } from './game/roadMesh.js';
+import { createWinterFronts } from './game/winter.js';
+import { createRingUpdates } from './game/ringUpdates.js';
 import { Career, rub, FUEL_PRICE } from './game/career.ts';
 import { NightRace } from './game/nightRace.ts';
 import { installW140 } from './game/w140.ts';
@@ -43,7 +47,9 @@ import {
 let store: Storage|undefined;
 try { store=window.localStorage } catch {}
 const career = new Career(store);
-Object.assign(window, { __D95_NIGHT_RACE__: NightRace, __D95_CAREER__: career,
+Object.assign(window, {
+  __D95_RUNTIME__: { createRoad, buildRoadMesh, createWinterFronts, createRingUpdates },
+  __D95_NIGHT_RACE__: NightRace, __D95_CAREER__: career,
   __D95_MONEY__: {rub,FUEL_PRICE} });
 installHandlingUpgrade();
 installTuningCatalog();

@@ -1,3 +1,5 @@
+import { createRoad as northernRoad } from '../src/game/road.js';
+import { createWinterFronts } from '../src/game/winter.js';
 // Node 24: exercise the shipped integrator without a canvas or a replacement physics model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -280,8 +282,7 @@ for (const vehicle of [0,1]) {
 }
 
 test('120 km route retains chosen branches, road geometry and tire surfaces on a return trip', () => {
-  const section=engine.slice(engine.indexOf('function pd(seed){'),engine.indexOf('// Each section owns'));
-  const path=vm.runInNewContext(section+curve[0]+'pd(1995)',{$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))});
+  const path=northernRoad(1995);
   const checkpoints=[],kinds=new Set();
   let forks=0;
   for(let i=0;i<1000;i++){
@@ -317,15 +318,10 @@ test('both cars can hold a throttle slide and recover with countersteer',()=>{
 });
 
 test('snow can stop completely, and a storm produces gusts and ground spray',()=>{
-  const front=engine.slice(engine.indexOf('function winterFronts(){'),engine.indexOf('function carControls('));
   const options={snowFreq:0,snowAmt:100,snowRate:100};
   const uniforms={snowFall:{value:0},driftWind:{value:{x:0,y:0}},flurry:{value:0},
     winter:{value:{set(x,y,z,w){Object.assign(this,{x,y,z,w})}}}};
-  const math=Object.create(Math);
-  math.random=()=>.96;
-  const advance=vm.runInNewContext(front+curve[0]+'winterFronts()',{
-    Math:math,Vn:options,re:uniforms,$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
-  });
+  const advance=createWinterFronts(options,uniforms,()=>.96);
   assert.equal(advance(.1,.8,0),0);
   assert.equal(uniforms.winter.value.y,0);
   options.snowFreq=100;
@@ -359,11 +355,6 @@ test('grit accumulates faster on treated roads and survives warming in the garag
   assert.equal(driveOn('sand',0),0);
   assert.ok(driveOn('sand',22)>driveOn('snow',22));
 });
-
-function northernRoad(seed){
-  const section=engine.slice(engine.indexOf('function pd(seed){'),engine.indexOf('// Each section owns'));
-  return vm.runInNewContext(section+curve[0]+'pd('+seed+')',{$t:(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))});
-}
 
 test('the ten signed routes lead to the advertised towns and keep all services accessible',()=>{
   const graph=new Set(),sites=new Set(),secrets=new Set(),kinds=new Set();
