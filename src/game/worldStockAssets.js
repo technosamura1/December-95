@@ -1,5 +1,5 @@
-import { parseGlb } from './glbParser.js?v=5c73fe32975a';
-import { detectSoftwareWebGL } from './e34TextureEnhancer.js?v=5c73fe32975a';
+import { parseGlb } from './glbParser.js?v=c7030df14bbc';
+import { detectSoftwareWebGL } from './e34TextureEnhancer.js?v=c7030df14bbc';
 export function classifyTrafficMaterial(carId, _nodeName, materialName) {
     const m = materialName.toLowerCase();
     if (carId === 'vaz2107') {
@@ -8,6 +8,75 @@ export function classifyTrafficMaterial(carId, _nodeName, materialName) {
         if (m.includes('bottom')) return 'texturedWheel';
         if (m.includes('interior')) return 'dark';
         return 'texturedBody';
+    }
+    if (carId === 'gaz24_volga') {
+        if (m === 'window') return 'glass';
+        if (m === 'light') return 'headlight';
+        if (m === 'lighht') return 'taillight';
+        if (m === 'tire') return 'rubber';
+        if (m === 'rims' || m === 'bamper' || m === 'metaal') return 'chrome';
+        if (m === 'homer') return 'plate';
+        return 'texturedBody';
+    }
+    if (carId === 'gaz2402_wagon' || carId === 'vw_golf2') {
+        if (m === 'floor') return 'hidden';
+        return 'texturedBody';
+    }
+    if (carId === 'vaz2101_kopeika') {
+        if (m === 'material') return 'paint';
+        if (m === '.001') return 'rubber';
+        if (m === '.002') return 'glass';
+        if (m === '.003') return 'chrome';
+        if (m === '.004') return 'headlight';
+        if (m === '.005') return 'taillight';
+        if (m === '.006') return 'amber';
+        return 'dark';
+    }
+    if (carId === 'vaz2121_niva') {
+        if (m === '.001') return 'paint';
+        if (m === '.004') return 'glass';
+        if (m === '.012' || m === '.013') return 'headlight';
+        if (m === '.014') return 'taillight';
+        if (m === '.010' || m === '.015' || m === '.017' || m === '.018') return 'chrome';
+        if (m === '.002' || m === '.003') return 'rubber';
+        return 'dark';
+    }
+    if (carId === 'uaz469') {
+        if (m.includes('cannon') || m.includes('mg42')) return 'hidden';
+        if (m === 'greenuaz') return 'paint';
+        if (m === 'lamp') return 'headlight';
+        if (m === 'redlight') return 'taillight';
+        return 'dark';
+    }
+    if (carId === 'paz3205') {
+        if (m === 'material') return 'paint';
+        if (m === '.001') return 'glass';
+        if (m === '.005') return 'headlight';
+        if (m === '.008') return 'taillight';
+        if (m === '.006') return 'amber';
+        if (m === '.003' || m === '.007' || m === '.010') return 'chrome';
+        if (m === '.013') return 'rubber';
+        return 'dark';
+    }
+    if (carId === 'kamaz5320') {
+        if (m === 'material') return 'paint';
+        if (m === '.006') return 'headlight';
+        if (m === '.023') return 'taillight';
+        if (m === '.007') return 'amber';
+        if (m === '.019' || m === '.027') return 'glass';
+        if (m === '.003' || m === '.005' || m === '.009' || m === '.011' || m === '.024' || m === '.026') return 'chrome';
+        if (m === '.018' || m === '.022') return 'rubber';
+        return 'dark';
+    }
+    if (carId === 'truck_cargo' || carId === 'bus_city' || carId === 'sedan_90s' || carId === 'van_ambulance') {
+        if (m === 'flor_amarela') return 'headlight';
+        if (m === 'vermelho' && (carId === 'truck_cargo' || carId === 'bus_city')) return 'taillight';
+        if (m.includes('vidro')) return 'glass';
+        if (m === 'escuro') return 'rubber';
+        if (m === 'metal') return 'chrome';
+        if (m === 'metal_escuro') return 'dark';
+        if (m === 'amarelo' && carId === 'bus_city') return 'amber';
+        return 'paint';
     }
     if (m.includes('taxycap')) return 'hidden';
     if (m.includes('flashlight')) return 'lightbar';
@@ -269,8 +338,15 @@ function buildSovietStockFacade(concreteCanvas, size) {
     }
     return canvas;
 }
+async function loadOptionalImageUrl(url) {
+    try {
+        return await loadImageUrl(url);
+    } catch  {
+        return null;
+    }
+}
 async function loadWorldTexturesOnly(texSize) {
-    const [asphaltImg, asphaltNorImg, snowImg, snowNorImg, concreteImg, metalImg, woodImg, cliffImg] = await Promise.all([
+    const [asphaltImg, asphaltNorImg, snowImg, snowNorImg, concreteImg, metalImg, woodImg, cliffImg, asphaltSnowImg, asphaltSnowNorImg, brickImg, brickNorImg, corrugatedImg, corrugatedNorImg, slateImg, plasterImg, slushImg] = await Promise.all([
         loadImageUrl('./textures/stock/asphalt_diff.jpg'),
         loadImageUrl('./textures/stock/asphalt_nor.jpg'),
         loadImageUrl('./textures/stock/snow_diff.jpg'),
@@ -278,7 +354,16 @@ async function loadWorldTexturesOnly(texSize) {
         loadImageUrl('./textures/stock/concrete_diff.jpg'),
         loadImageUrl('./textures/stock/metal_diff.jpg'),
         loadImageUrl('./textures/stock/wood_diff.jpg'),
-        loadImageUrl('./textures/stock/cliff_diff.jpg')
+        loadImageUrl('./textures/stock/cliff_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/asphalt_snow_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/asphalt_snow_nor.jpg'),
+        loadOptionalImageUrl('./textures/environment/brick_old_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/brick_old_nor.jpg'),
+        loadOptionalImageUrl('./textures/environment/corrugated_metal_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/corrugated_metal_nor.jpg'),
+        loadOptionalImageUrl('./textures/environment/slate_roof_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/plaster_facade_diff.jpg'),
+        loadOptionalImageUrl('./textures/environment/slush_mud_diff.jpg')
     ]);
     const asphaltDiff = renderGradedTexture(asphaltImg, texSize, 'asphalt');
     const asphaltNor = renderGradedTexture(asphaltNorImg, texSize, 'normal');
@@ -292,6 +377,7 @@ async function loadWorldTexturesOnly(texSize) {
     const metalDiff = renderGradedTexture(metalImg, texSize, 'metal');
     const woodDiff = renderGradedTexture(woodImg, texSize, 'wood');
     const cliffDiff = renderGradedTexture(cliffImg, texSize, 'cliff');
+    await yieldMainThread();
     return {
         asphaltDiff,
         asphaltNor,
@@ -301,7 +387,16 @@ async function loadWorldTexturesOnly(texSize) {
         concreteDiff,
         metalDiff,
         woodDiff,
-        cliffDiff
+        cliffDiff,
+        asphaltSnowDiff: asphaltSnowImg ? renderGradedTexture(asphaltSnowImg, texSize, 'asphalt') : undefined,
+        asphaltSnowNor: asphaltSnowNorImg ? renderGradedTexture(asphaltSnowNorImg, texSize, 'normal') : undefined,
+        brickDiff: brickImg ? renderGradedTexture(brickImg, texSize, 'wood') : undefined,
+        brickNor: brickNorImg ? renderGradedTexture(brickNorImg, texSize, 'normal') : undefined,
+        corrugatedDiff: corrugatedImg ? renderGradedTexture(corrugatedImg, texSize, 'metal') : undefined,
+        corrugatedNor: corrugatedNorImg ? renderGradedTexture(corrugatedNorImg, texSize, 'normal') : undefined,
+        slateDiff: slateImg ? renderGradedTexture(slateImg, texSize, 'concrete') : undefined,
+        plasterDiff: plasterImg ? renderGradedTexture(plasterImg, texSize, 'concrete') : undefined,
+        slushDiff: slushImg ? renderGradedTexture(slushImg, texSize, 'wood') : undefined
     };
 }
 async function loadTrafficAsset(id, url, scale, rotationY, offsetY, maxTexSize) {
@@ -373,7 +468,19 @@ export function installWorldStockAssetLoader() {
             trafficPromises: {
                 vaz2107: nul,
                 vaz2109: nul,
-                dps: nul
+                dps: nul,
+                truck_cargo: nul,
+                bus_city: nul,
+                sedan_90s: nul,
+                van_ambulance: nul,
+                gaz24_volga: nul,
+                gaz2402_wagon: nul,
+                vaz2121_niva: nul,
+                vaz2101_kopeika: nul,
+                uaz469: nul,
+                paz3205: nul,
+                kamaz5320: nul,
+                vw_golf2: nul
             },
             getTrafficCar: ()=>null,
             readyPromise: nul,
@@ -417,21 +524,105 @@ export function installWorldStockAssetLoader() {
             0.088,
             0.095,
             0.102
-        ], 0, 0.788)
+        ], 0, 0.788),
+        truck_cargo: loadCar('truck_cargo', 'truck_cargo', './models/traffic/truck_cargo.glb', [
+            4.22,
+            4.56,
+            4.96
+        ], 0, 0.0),
+        bus_city: loadCar('bus_city', 'bus_city', './models/traffic/bus_city.glb', [
+            4.22,
+            4.65,
+            5.28
+        ], 0, 0.0),
+        sedan_90s: loadCar('sedan_90s', 'sedan_90s', './models/traffic/sedan_90s.glb', [
+            3.62,
+            3.82,
+            4.62
+        ], 0, 0.0),
+        van_ambulance: loadCar('van_ambulance', 'van_ambulance', './models/traffic/van_ambulance.glb', [
+            3.72,
+            3.80,
+            4.24
+        ], 0, 0.0),
+        gaz24_volga: loadCar('gaz24_volga', 'gaz24_volga', './models/traffic/gaz24_volga.glb', [
+            2.1778,
+            2.222,
+            2.36
+        ], Math.PI, 0.745),
+        gaz2402_wagon: loadCar('gaz2402_wagon', 'gaz2402_wagon', './models/traffic/gaz2402_wagon.glb', [
+            0.0366,
+            0.0332,
+            0.0424
+        ], Math.PI * 0.5, 0.206),
+        vaz2121_niva: loadCar('vaz2121_niva', 'vaz2121_niva', './models/traffic/vaz2121_niva.glb', [
+            0.743,
+            0.7415,
+            0.6766
+        ], Math.PI * 0.5, 0.6887),
+        vaz2101_kopeika: loadCar('vaz2101_kopeika', 'vaz2101_kopeika', './models/traffic/vaz2101_kopeika.glb', [
+            0.2549,
+            0.2495,
+            0.2381
+        ], 0, 0.2503),
+        uaz469: loadCar('uaz469', 'uaz469', './models/traffic/uaz469.glb', [
+            0.6934,
+            0.9074,
+            0.7666
+        ], Math.PI, 1.2837),
+        paz3205: loadCar('paz3205', 'paz3205', './models/traffic/paz3205.glb', [
+            0.8125,
+            0.9449,
+            0.8254
+        ], 0, 1.6085),
+        kamaz5320: loadCar('kamaz5320', 'kamaz5320', './models/traffic/kamaz5320.glb', [
+            0.9398,
+            1.0908,
+            1.0757
+        ], Math.PI, 1.3553),
+        vw_golf2: loadCar('vw_golf2', 'vw_golf2', './models/traffic/vw_golf2.glb', [
+            0.3081,
+            0.5728,
+            0.5437
+        ], 0, -0.7662)
     };
     const readyPromise = Promise.all([
         texturesPromise,
         trafficPromises.vaz2107,
         trafficPromises.vaz2109,
-        trafficPromises.dps
-    ]).then(([textures, vaz2107, vaz2109, dps])=>{
+        trafficPromises.dps,
+        trafficPromises.truck_cargo,
+        trafficPromises.bus_city,
+        trafficPromises.sedan_90s,
+        trafficPromises.van_ambulance,
+        trafficPromises.gaz24_volga,
+        trafficPromises.gaz2402_wagon,
+        trafficPromises.vaz2121_niva,
+        trafficPromises.vaz2101_kopeika,
+        trafficPromises.uaz469,
+        trafficPromises.paz3205,
+        trafficPromises.kamaz5320,
+        trafficPromises.vw_golf2
+    ]).then(([textures, vaz2107, vaz2109, dps, truck_cargo, bus_city, sedan_90s, van_ambulance, gaz24_volga, gaz2402_wagon, vaz2121_niva, vaz2101_kopeika, uaz469, paz3205, kamaz5320, vw_golf2])=>{
         if (!textures || !vaz2107 || !vaz2109 || !dps) return null;
         cachedBundle = {
             textures,
             traffic: {
                 vaz2107,
                 vaz2109,
-                dps
+                dps,
+                truck_cargo: truck_cargo ?? undefined,
+                bus_city: bus_city ?? undefined,
+                sedan_90s: sedan_90s ?? undefined,
+                van_ambulance: van_ambulance ?? undefined,
+                gaz24_volga: gaz24_volga ?? undefined,
+                gaz2402_wagon: gaz2402_wagon ?? undefined,
+                vaz2121_niva: vaz2121_niva ?? undefined,
+                vaz2101_kopeika: vaz2101_kopeika ?? undefined,
+                uaz469: uaz469 ?? undefined,
+                paz3205: paz3205 ?? undefined,
+                kamaz5320: kamaz5320 ?? undefined,
+                vw_golf2: vw_golf2 ?? undefined
             },
             isSoftwareGl,
             classifyTrafficMaterial

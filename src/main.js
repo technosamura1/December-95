@@ -1,19 +1,20 @@
-import { createRoad } from './game/road.js?v=5c73fe32975a';
-import { buildRoadMesh } from './game/roadMesh.js?v=5c73fe32975a';
-import { createWinterFronts } from './game/winter.js?v=5c73fe32975a';
-import { createRingUpdates } from './game/ringUpdates.js?v=5c73fe32975a';
-import { Career, rub, FUEL_PRICE } from './game/career.js?v=5c73fe32975a';
-import { NightRace } from './game/nightRace.js?v=5c73fe32975a';
-import { installW140 } from './game/w140.js?v=5c73fe32975a';
-import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=5c73fe32975a';
-import { installTuningCatalog } from './game/tuningCatalog.js?v=5c73fe32975a';
-import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=5c73fe32975a';
-import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=5c73fe32975a';
-import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=5c73fe32975a';
-import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=5c73fe32975a';
-import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=5c73fe32975a';
-import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=5c73fe32975a';
-import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=5c73fe32975a';
+import { createRoad } from './game/road.js?v=c7030df14bbc';
+import { buildRoadMesh } from './game/roadMesh.js?v=c7030df14bbc';
+import { createWinterFronts } from './game/winter.js?v=c7030df14bbc';
+import { createRingUpdates } from './game/ringUpdates.js?v=c7030df14bbc';
+import { Career, rub, FUEL_PRICE } from './game/career.js?v=c7030df14bbc';
+import { NightRace } from './game/nightRace.js?v=c7030df14bbc';
+import { installW140 } from './game/w140.js?v=c7030df14bbc';
+import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=c7030df14bbc';
+import { installTuningCatalog } from './game/tuningCatalog.js?v=c7030df14bbc';
+import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=c7030df14bbc';
+import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=c7030df14bbc';
+import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=c7030df14bbc';
+import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=c7030df14bbc';
+import { installWorldModelLoader } from './game/worldModelLoader.js?v=c7030df14bbc';
+import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=c7030df14bbc';
+import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=c7030df14bbc';
+import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=c7030df14bbc';
 let store;
 try {
     store = window.localStorage;
@@ -39,6 +40,7 @@ installE34AssetLoader();
 const readyMercedes = installW140(installE34BodyKitBuilder());
 installE34LiveFeatures();
 installWorldStockAssetLoader();
+installWorldModelLoader();
 installVisualAtmosphere();
 window.__D95_STYLES__ = {
     ALLOWED_STYLE_IDS,
@@ -70,7 +72,7 @@ window.__D95_DESTRUCT__ = {
     IDENTITY_TRAFFIC_TRANSFORM
 };
 const script = document.createElement('script');
-script.src = './december95-engine.js?v=5c73fe32975a';
+script.src = './december95-engine.js?v=c7030df14bbc';
 script.async = false;
 const savedCar = career.garageValue('activeVehicle');
 let savedMercedes = savedCar?.id === 1;
