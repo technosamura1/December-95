@@ -1,0 +1,6 @@
+.godot/
+*.glb.import
+*.png.import
+art/e34-*.png
+*.tmp
+*.translation
