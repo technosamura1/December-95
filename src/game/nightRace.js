@@ -1,4 +1,4 @@
-import { STAKES } from './career.js?v=c7030df14bbc';
+import { STAKES } from './career.js?v=6bf87f9b35db';
 const clamp = (x, a, b)=>Math.min(b, Math.max(a, x));
 export const OFFER_SECONDS = 8;
 export class NightRace {
