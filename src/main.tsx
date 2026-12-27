@@ -1,3 +1,4 @@
+import { Career, rub, FUEL_PRICE } from './game/career.ts';
 import { NightRace } from './game/nightRace.ts';
 import { installW140 } from './game/w140.ts';
 import { installHandlingUpgrade } from './game/handlingUpgrade.ts';
@@ -39,7 +40,11 @@ import {
 
 // Install upgraded vehicle handling, winter ABS, drift stabilization, NFSU2 tuning catalog,
 // real E34 GLB loader, contour-fitted 3D body kit/wheels builder, live E34 effects, Poly Haven stock PBR textures + Soviet 90s traffic GLBs, visual atmosphere & garage bay, and destructibility physics
-Object.assign(window, { __D95_NIGHT_RACE__: NightRace });
+let store: Storage|undefined;
+try { store=window.localStorage } catch {}
+const career = new Career(store);
+Object.assign(window, { __D95_NIGHT_RACE__: NightRace, __D95_CAREER__: career,
+  __D95_MONEY__: {rub,FUEL_PRICE} });
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
@@ -83,7 +88,7 @@ script.src = '/december95-engine.js';
 script.async = false;
 // BMW starts immediately. Wait for the W140 only on a saved Mercedes start.
 let savedMercedes=false;
-try{savedMercedes=JSON.parse(localStorage.getItem('d95-activeVehicle')||'{}')?.id===1}catch{}
+try{savedMercedes=JSON.parse(localStorage.getItem('d95-'+career.key('activeVehicle'))||'{}')?.id===1}catch{}
 const chooseMercedes=document.querySelector<HTMLButtonElement>('[data-vehicle="1"]');
 if(chooseMercedes)chooseMercedes.disabled=true;
 readyMercedes.then(()=>{

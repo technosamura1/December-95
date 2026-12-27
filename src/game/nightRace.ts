@@ -1,3 +1,4 @@
+import { STAKES, type Career } from './career.ts';
 // Distances use the same absolute road station as the region map, even across origin shifts.
 type Phase = 'idle' | 'passing' | 'signal' | 'offer' | 'race' | 'leaving';
 type Leg = { i:number; kind:string; route?:{ phase:number; span:number; to:number } };
@@ -12,6 +13,15 @@ const clamp = (x:number,a:number,b:number) => Math.min(b,Math.max(a,x));
 export const OFFER_SECONDS = 8;
 
 export class NightRace {
+  rival={name:'Уличный',tier:1,pace:38,bonus:0,rep:0};
+  stake=0;
+  payout='';
+  private career?:Career;
+  constructor(career?:Career){this.career=career}
+  cycleStake(){
+    if(!this.career || this.career.free || this.phase!=='offer')return;
+    this.stake=STAKES.find(v=>v>this.stake && v<=this.career!.data.cash)??0;
+  }
   phase:Phase='idle';
   elapsed=0;
   lastLeg=-1;
@@ -39,6 +49,7 @@ export class NightRace {
     this.slow=0;
   }
   reset() {
+    if(this.phase==='race')this.career?.finish('cancel');
     this.change('idle');
     this.result='';
     this.resultTime=0;
@@ -51,11 +62,13 @@ export class NightRace {
   }
   accept() {
     if(this.phase!=='offer')return false;
+    if(this.career && !this.career.start(this.city,this.rival.tier,this.stake))return false;
     this.launchSpeed=this.speed;
     this.change('race');
     return true;
   }
-  private depart(message='') {
+  private depart(message='',outcome:Parameters<Career['finish']>[0]='cancel') {
+    if(this.phase==='race')this.payout=this.career?.finish(outcome)||'';
     this.change('leaving');
     this.result=message;
     this.resultTime=message?3.5:0;
@@ -82,7 +95,10 @@ export class NightRace {
       this.lane=this.targetLane=side;
       this.finish=(leg+r.span+1)*120;
       this.city=path.cities[r.to].name;
-      this.pace=34+path.random(leg+847)*8;
+      const roll=path.random(leg+847);
+      this.stake=0;this.payout='';
+      if(this.career)this.rival=this.career.rival(this.city,roll);
+      this.pace=this.career?this.rival.pace+path.random(leg+481)*2:34+roll*8;
       this.damage=null;
       this.stop=0;
       this.change('passing');
@@ -97,7 +113,7 @@ export class NightRace {
     }else if(this.phase==='race'){
       this.slow=p.speed<1.5 && !rail?.avoid?this.slow+dt:0;
       if(lost || this.slow>10 || x<this.lastLeg*120+720)this.depart('Заезд прерван');
-      else if(wreck)this.depart('Соперник сошёл');
+      else if(wreck)this.depart('Соперник сошёл','withdraw');
     }else if(lost || wreck || p.ignitionOff || p.speed<4 || this.stop>0 || chase ||
         gap>38 || x>this.finish-400 || gap< -64 || (this.phase!=='passing' && gap< -3)){
       this.depart();
@@ -165,6 +181,6 @@ export class NightRace {
     if(this.phase!=='race' || Math.max(to,this.s)<this.finish)return;
     const a=to>=this.finish?(this.finish-from)/Math.max(.00001,to-from):Infinity;
     const b=this.s>=this.finish?(this.finish-this.previous)/Math.max(.00001,this.s-this.previous):Infinity;
-    this.depart(a===b?'Ничья':a<b?'Победа':'Соперник финишировал первым');
+    this.depart(a===b?'Ничья':a<b?'Победа':'Соперник финишировал первым',a===b?'draw':a<b?'win':'loss');
   }
 }

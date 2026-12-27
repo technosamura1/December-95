@@ -1,0 +1,57 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+ try{
+  const page=await browser.newPage({viewport:{width:395,height:748},isMobile:true,hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
+  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}});
+  page.setDefaultTimeout(25000);
+  const snap=async label=>{await page.screenshot({path:'screenshots/'+label+'.jpg'});assert.deepEqual(errors,[])};
+  const tap=sel=>page.locator(sel).tap();
+  const ledger=()=>page.evaluate(()=>JSON.parse(localStorage['d95-career28']));
+  const money=async()=> (await ledger()).cash;
+  const ready=async()=>page.waitForFunction(()=>window.__D95_DEBUG__?.getHighway()&&window.__D95_W140_STATUS__?.ready);
+  const swap=async()=>{
+    await Promise.all([page.waitForEvent('load'),tap('#modeSwap')]);
+    await ready();
+  };
+  await page.addInitScript(()=>{if(!localStorage['d95-tune'])localStorage.setItem('d95-tune',JSON.stringify({engine:2,paint:4}))});
+  await page.goto('http://127.0.0.1:8722/December-95/');
+  await ready();
+  assert.equal(await money(),999999999);
+  await tap('#pause');await snap('pause');await tap('#wallet');await snap('career');
+  await tap('#testCash');assert.equal(await money(),1999999999);
+  await tap('#back');await tap('#toShop');
+  const paint=async()=>page.evaluate(()=>window.__D95_DEBUG__.car.tune.paint);
+  assert.equal(await paint(),4);
+  await tap('[data-tab="paint"]');await tap('#swatches button:nth-child(2)');
+  assert.equal(await money(),1999999999);
+  await snap('quote');await tap('#undoTune');
+  assert.equal(await paint(),4);
+  await tap('#swatches button:nth-child(2)');await tap('#leave');
+  assert.equal(await money(),1999769999);
+  await page.evaluate(()=>{window.__D95_DEBUG__.car.wear=.25});
+  await tap('#pause');await snap('damage');await tap('#quickRepair');
+  assert.equal(await money(),1999549999);
+  await page.evaluate(()=>{
+    const d=window.__D95_DEBUG__,road=d.getHighway(),c=d.car;
+    const i=road.path.findNearestStop(1),info=road.path.district(i);
+    c.reset(info.anchorStart+info.stopSide*9.8,road.originS-(120*i+34),0);
+    Object.assign(c,{fuel:58,ignitionOff:true,rpm:0});
+  });
+  await page.waitForFunction(()=>window.__D95_DEBUG__.car.fuel===60);
+  assert.equal(await money(),1999545999);
+  await page.setViewportSize({width:820,height:390});
+  await tap('#pause');await snap('wide');await tap('#wallet');await snap('wide-settings');
+  await swap();assert.equal((await ledger()).mode,'free');
+  await tap('#pause');await tap('#toShop');await tap('[data-tab="paint"]');
+  await tap('#swatches button:nth-child(3)');await tap('#leave');assert.equal(await paint(),2);
+  assert.equal(await money(),1999545999);
+  await tap('#pause');await tap('#wallet');await swap();
+  assert.equal((await ledger()).mode,'career');
+  assert.equal(await paint(),1);assert.equal(await money(),1999545999);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

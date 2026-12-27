@@ -38,6 +38,7 @@ const assert=require('node:assert/strict');
     window.finishTest=()=>{set(q.finish-.06,28);step();return q.result};
   });
   await page.waitForSelector('#raceStart',{state:'visible'});
+  await tap('#bet');assert.equal(await page.evaluate(()=>window.__D95_DEBUG__.getHighway().nightRace.stake),50000);
   await snap('offer');
   await tap('#pause');await page.waitForSelector('#duel',{state:'hidden'});
   await page.setViewportSize({width:820,height:390});
@@ -58,6 +59,7 @@ const assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>window.finishTest()),'Победа');
   await page.waitForFunction(()=>document.querySelector('#raceCity').textContent==='Победа');
   await snap('win');
+  assert.ok(await page.evaluate(()=>JSON.parse(localStorage['d95-career28']).towns['Ладожск'].wins===1));
   assert.equal(await page.locator('#raceStart').isVisible(),false);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

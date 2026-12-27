@@ -1,0 +1,36 @@
+name: Check career and night races
+on:
+  workflow_dispatch:
+  push:
+    branches: [career-28]
+permissions:
+  contents: read
+jobs:
+  race:
+    strategy:
+      fail-fast: false
+      matrix:
+        smoke: [night,career]
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test scripts/road-physics.test.mjs && node scripts/build-pages.mjs
+      - name: Check the built game on touch and desktop layouts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          mkdir -p preview screenshots
+          mv dist preview/December-95
+          python3 -m http.server 8722 --bind 127.0.0.1 --directory preview > "$RUNNER_TEMP/server.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/${{ matrix.smoke }}-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.smoke }}-views
+          path: screenshots
+          retention-days: 3
