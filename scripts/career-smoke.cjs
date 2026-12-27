@@ -73,6 +73,22 @@ const assert=require('node:assert/strict');
   await Promise.all([page.waitForEvent('load'),tap('#loadLatest')]);
   await ready();
   assert.equal(await money(),1999745999);
+  // Failed purchases must be reversible, and a full browser store must not trap the player.
+  await tap('#pause');await tap('#toShop');
+  await tap('[data-tab="paint"]');await tap('#swatches button:nth-child(4)');
+  await page.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='d95-career28')throw new DOMException('Full','QuotaExceededError');
+      return write.call(this,key,value);
+    };
+  });
+  await tap('#leave');
+  assert.match(await page.textContent('#shopCash'),/Сбой записи/);
+  assert.equal(await money(),1999745999);
+  await tap('#undoTune');await tap('#leave');
+  await page.waitForSelector('#shop[hidden]',{state:'attached'});
+  assert.equal(await paint(),1);assert.equal(await money(),1999745999);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

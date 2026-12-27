@@ -12025,9 +12025,11 @@ function Jd(i,t,e,n){
   return true;
  }
  function checkout(){
-  quote();
+  const total=quote();
   if(!career28.checkout([...drafts.values()],l.vehicle)){
-   It('shopCash').textContent=career28.saved?'Не хватает денег · отмените изменения':'Сбой сохранения · покупка отменена';
+   // No charge and no legacy writes when storage is full. Let the player keep driving.
+   if(!total&&!career28.saved&&!career28.conflict)return true;
+   It('shopCash').textContent=career28.saved?'Не хватает денег · отмените изменения':'Сбой записи · отмените изменения';
    return false;
   }
   for(const [id,tune] of drafts)Dl(id===1?'tuneW140':'tune',tune);
