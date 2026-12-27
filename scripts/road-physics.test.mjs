@@ -538,3 +538,88 @@ test('tow and map use the nearest actual pump, reserve routing keeps looking for
     }
   }
 });
+
+test('short taps trim a line and sustained lock changes lanes without spinning on throttle',()=>{
+  for(const vehicle of [0,1]){
+    for(const direction of [-1,1]){
+      function steer(frames){
+        const {car,step}=drive({vehicle},.62);
+        Object.assign(car,{vz:-110/3.6,gas:1,roadAssist:true});
+        step(frames,{turn:direction,gas:1});
+        step(192,{gas:1});
+        assert.ok(Math.abs(car.angle)<.035 && Math.abs(car.yaw)<.02 && Math.abs(car.side)<.1);
+        assert.ok(car.forward>28);
+        return car.x*direction;
+      }
+      const trim=steer(18),change=steer(48);
+      assert.ok(trim>.25 && trim<1);
+      assert.ok(change>2.5 && change<4.5);
+      steer(60);
+    }
+  }
+});
+
+test('steering helps through a forest S-bend with digital inputs at 150 ms intervals',()=>{
+  const path=northernRoad(1995), start=12*120;
+  for(const vehicle of [0,1]){
+    const {car}=drive({vehicle});
+    car.reset(path.center(start),-start,0);
+    car.vz=-110/3.6;
+    car.gas=.82;
+    let turn=0;
+    for(let i=0;i<800&&-car.z<start+120;i++){
+      const s=-car.z, sf=path.surfaceInfo(car.x,s);
+      car.surface=sf.kind;
+      car.rutPull=sf.rutPull;
+      car.roadSlope=path.slope(s);
+      car.roadAssist=sf.kind!=='snow';
+      if(i%18===0){
+        const ahead=Math.max(8,-car.vz*.45);
+        const delta=Math.atan((path.center(s+ahead)-car.x)/ahead)-car.angle;
+        turn=Math.abs(delta)<.048?0:Math.sign(delta);
+      }
+      car.curveAhead=car.roadAssist&&turn&&s%120<112?path.slope(s+8):car.roadSlope;
+      car.step({gas:.82,turn,hand:false,brake:0},(x,z,w)=>path.grip(x,-z,w),[]);
+      const offset=Math.abs(car.x-path.center(-car.z))/path.stretch(-car.z);
+      assert.ok(offset<path.roadHalf(-car.z)-1);
+    }
+    assert.ok(-car.z>=start+120);
+  }
+});
+
+test('braking retains steering and a fork never pulls the car towards a preselected side',()=>{
+  for(const vehicle of [0,1]){
+    const trajectories=[];
+    for(const roadSlope of [-.3,.3]){
+      clock.value=0; // Keep the ABS pulse in phase for the comparison.
+      const {car,step}=drive({vehicle},.58);
+      Object.assign(car,{vz:-28,roadSlope,curveAhead:roadSlope,roadAssist:false});
+      step(44,{turn:-1,brake:1});
+      step(72,{brake:1});
+      assert.ok(car.x<-.6 && car.forward<26 && car.forward>12 && Math.abs(car.angle)<.4);
+      trajectories.push([car.x,car.z,car.yaw,car.angle]);
+    }
+    assert.deepEqual(trajectories[0],trajectories[1]);
+  }
+});
+
+test('assist preserves speed, respects ice and leaves reverse and broken cars alone',()=>{
+  const {car}=drive({});
+  Object.assign(car,{vx:-4,vz:-24,yaw:.55});
+  car.rig.front=car.rig.rear=.63;
+  handling.assistCorner(car,1,false,1/120);
+  assert.ok(Math.abs(Math.hypot(car.vx,car.vz)-Math.hypot(4,24))<1e-10);
+  for(const state of [{vz:24},{vz:-24,disabled:true},{vz:-24,hand:1},{vz:-24,hit:3}]){
+    const {car}=drive({});
+    Object.assign(car,{vx:-4,yaw:.55,...state});
+    handling.assistCorner(car,1,false,1/120);
+    assert.deepEqual([car.vx,car.vz,car.yaw],[-4,state.vz,.55]);
+  }
+  const corner=mu=>{
+    const {car,step}=drive({},mu);
+    car.vz=-28;
+    step(84,{turn:1,gas:1});
+    return car.x;
+  };
+  assert.ok(corner(.71)>corner(.25)*1.25);
+});
