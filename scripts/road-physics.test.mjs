@@ -623,3 +623,53 @@ test('assist preserves speed, respects ice and leaves reverse and broken cars al
   };
   assert.ok(corner(.71)>corner(.25)*1.25);
 });
+
+test('parked cars can pull away in snow in either gear without rocking',()=>{
+  for(const vehicle of [0,1]) for(const dir of [-1,1]) for(const tires of [0,1,2,3]){
+    const {car}=drive(tuning.normalizeTuneState({vehicle,tires}));
+    Object.assign(car,{wear:.30,surface:'snow',temp:80,ignitionOff:false});
+    const snow=(x,z,w)=>{w.kind='snow';return .37*.83};
+    const controls={gas:+(dir===1),brake:+(dir===-1),turn:0,hand:false};
+    for(let i=0;i<480;i++)car.step({...controls,gas:0,brake:0},snow,[]);
+    assert.equal(car.speed,0);
+    for(let i=0;i<360;i++)car.step(controls,snow,[]);
+    assert.ok(-car.z*dir>3 && car.forward*dir>1.7,JSON.stringify({vehicle,dir,tires,z:car.z}));
+  }
+});
+
+test('both cars steer off either snowy shoulder beside a guardrail under steady throttle',()=>{
+  const path=northernRoad(1995),start=8*120+40;
+  path.commitFork(5,-1);
+  const x=path.center(start),half=path.roadHalf(start);
+  for(const vehicle of [0,1]) for(const side of [-1,1]){
+    const {car}=drive(tuning.normalizeTuneState({vehicle}));
+    car.reset(x+side*(half+1.30),-start,0);
+    Object.assign(car,{wear:.30,temp:80,ignitionOff:false});
+    const rail={x:x+side*(half+2.35),z:-start,w:.15,h:20,s:0,c:1,bound:24};
+    const grip=(x,z,w)=>path.grip(x,-z,w)*.8;
+    for(let i=-480;i<420;i++){
+      const sf=path.surfaceInfo(car.x,-car.z);
+      car.surface=sf.kind;
+      car.roadAssist=sf.kind!=='snow';
+      if(i===0)assert.equal(car.surface,'snow');
+      car.step({gas:+(i>=0),brake:0,hand:false,turn:i>=0?-side:0},grip,[rail]);
+      if(Math.abs(car.x-x)<half-1)break;
+    }
+    assert.ok(!car.disabled && !car.crash && Math.abs(car.x-x)<half-1);
+  }
+});
+
+test('snow still slows coasting cars and cannot move a car with its engine off',()=>{
+  const coast=kind=>{
+    const {car}=drive({});
+    Object.assign(car,{surface:kind,ignitionOff:true});
+    const sample=(x,z,w)=>{w.kind=kind;return kind==='snow'?.37:.62};
+    const controls={gas:1,brake:0,turn:0,hand:false};
+    for(let i=0;i<240;i++)car.step(controls,sample,[]);
+    assert.equal(car.speed,0);
+    car.vz=-20;
+    for(let i=0;i<120;i++)car.step(controls,sample,[]);
+    return car.speed;
+  };
+  assert.ok(coast('snow')<coast('asphalt')-1);
+});

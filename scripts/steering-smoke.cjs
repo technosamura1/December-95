@@ -45,6 +45,31 @@ const assert = require('node:assert/strict');
       console.log('Touch turn',side,state);
       assert.ok(state.x*side>0 && !state.disabled && Math.abs(state.side)<.5);
     }
+    // Reproduce a full stop on the shoulder with 70% body health.
+    const start=await page.evaluate(()=>{
+      const d=window.__D95_DEBUG__,road=d.getHighway(),c=d.car,path=road.path;
+      const side=-path.district(0).stopSide,s=38;
+      c.reset(path.center(s)+side*(path.roadHalf(s)+1.28),road.originS-s,0);
+      Object.assign(c,{wear:.30,temp:80,ignitionOff:false});
+      const idle={gas:0,turn:0,brake:0,hand:false};
+      for(let i=0;i<480;i++)road.step(c,idle,1/120);
+      return {surface:c.surface,speed:c.speed,side};
+    });
+    console.log('Snow start',start);
+    assert.ok(start.surface==='snow' && start.speed<.1);
+    const gas=await point('KeyW',1),inward=await point(start.side===1?'KeyA':'KeyD',2);
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gas,inward]});
+    await page.waitForFunction(()=>{
+      const d=window.__D95_DEBUG__,r=d.getHighway(),c=d.car,s=r.originS-c.z;
+      return c.surface!=='snow' && Math.abs(c.x-r.path.center(s))<r.path.roadHalf(s)-.6;
+    },null,{timeout:60000});
+    const result=await page.evaluate(()=>{
+      const c=window.__D95_DEBUG__.car;
+      return {surface:c.surface,speed:c.speed*3.6,disabled:c.disabled,crash:!!c.crash};
+    });
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    console.log('Snow exit',result);
+    assert.ok(result.speed>4 && !result.disabled && !result.crash);
     await client.detach();
     await page.screenshot({path:'screenshots/steering.jpg'});
     assert.deepEqual(errors,[]);

@@ -3842,7 +3842,7 @@ void main() {
  this.damage={flat:Array(4).fill(false),lost:Array(4).fill(false),strut:[0,0,0,0],roof:0,front:0,rear:0,left:0,right:0,dents:[],mounts:[0,0,0,0,0,0,0,0],lamps:[0,0,0,0],wheels:[0,0,0,0],glass:[0,0,0,0],frame:0,engine:0,corner:[0,0,0,0],split:false,last:null,glassBurst:0};
  this.ignitionOff=false;this.disabled=false;this.tail=null;this.wear=0;this.revision=(this.revision||0)+1;
  this.shock=0;this.rpm=800;this.hit=0;this.scrape=0;this.sputter=0;this.jolt={p:0,r:0,h:0};this.sparks=[];
- this.radiatorLeak=0;this.overheat=0;this.tieRod=0;this.bogged=0;this.bogRock=0;this.lastRockDir=0;
+ this.radiatorLeak=0;this.overheat=0;this.tieRod=0;
  this.obcAlert="";this.obcAlertTime=0;this.coldWarnCd=0;this.kdmSand=false;this.dpsChase=false;this.glassGrime=0;this.prevGas=0;this.popCd=0;
  if(typeof this.temp!=='number'||!Number.isFinite(this.temp)){this.temp=78;this.cabinFog=0;this.coolTicks=0}
  else if(this.temp>94)this.temp=82;
@@ -4002,35 +4002,28 @@ step(t,e,n=[]){
  const hotSputter=(this.overheat||0)>.42&&Math.sin(re.clock.value*21.7)>(1.05-(this.overheat||0)*.75);
  const sputterCut=(hotSputter||(this.damage.engine>.52&&Math.sin(re.clock.value*17.3+Math.sin(re.clock.value*4.7)*3)>(1.18-this.damage.engine*.65)))?.35:1;
  this.sputter=sputterCut<1?1:this.sputter*.88;
- // Глубокие сугробы на обочине: вязкое торможение бампером и посадка на брюхо
- const inDeepSnow=this.surface==='snow';
- if(inDeepSnow){
-  if(c<4.2)this.bogged=$t((this.bogged||0)+le*(.42-c*.085));
-  else this.bogged=Math.max(0,(this.bogged||0)-le*.32);
-  // Раскачка W/S + руль помогает выбраться из сугроба
-  const rockDir=this.gas>.18?1:this.gas<-.18?-1:0;
-  if(rockDir&&rockDir!==this.lastRockDir){this.lastRockDir=rockDir;this.bogRock=$t((this.bogRock||0)+.34)}
-  if(Math.abs(t.turn)>.4&&Math.abs(this.gas)>.2)this.bogRock=$t((this.bogRock||0)+le*.28);
-  if((this.bogRock||0)>.25){this.bogged=Math.max(0,this.bogged-le*.85);this.bogRock=Math.max(0,this.bogRock-le*.45)}
- }else{this.bogged=0;this.bogRock=0;this.lastRockDir=0}
- const isBeached=inDeepSnow&&(this.bogged||0)>.68&&c<2.4;
- const bogFactor=isBeached?.24:(inDeepSnow?1-(this.bogged||0)*.38:1);
  const coldLag=this.temp<35?(1-.08*$t((35-this.temp)/43)):1;
  const heatLoss=1-(this.overheat||0)*.44;
  const gasShaped=this.gas*(1-.32*loose*(1-p)*(1-drift));
- const bogAdj=bogFactor+(1-bogFactor)*Math.max(0,__ts.snowTraction);
  const nosPwr=__ts.nosPower;
- const nosWant=!!t.nos&&nosPwr>0&&this.gas>.25&&o>1.5&&!this.ignitionOff&&!this.disabled&&(this.nosFuel||0)>.02;this.nosActive=nosWant;if(nosWant){this.nosFuel=Math.max(0,(this.nosFuel||1)-le*.28);}else{this.nosFuel=Math.min(1,(this.nosFuel||0)+le*.09);}const nosMult=nosWant?(1+nosPwr):1;let motorForce=gasShaped*sputterCut*bogAdj*coldLag*heatLoss*(__ts.powerMult||1)*nosMult*(1-this.wear*.36-this.damage.engine*.26)*(this.gas<0?3450*$t((10+o)/3):(5050+565*er((h-10)/13))/(1+(h/94)**2));
- const snowDrag=inDeepSnow?(o*(54+3.2*c)+$t(o*3,-1,1)*(1180+(this.bogged||0)*1650)):0;
- let resistance=o*(.382*c+8.4)+$t(o*3,-1,1)*(f<.46&&f>.29?1200:200+(1-p)*255)+snowDrag;
+ const nosWant=!!t.nos&&nosPwr>0&&this.gas>.25&&o>1.5&&!this.ignitionOff&&!this.disabled&&(this.nosFuel||0)>.02;this.nosActive=nosWant;if(nosWant){this.nosFuel=Math.max(0,(this.nosFuel||1)-le*.28);}else{this.nosFuel=Math.min(1,(this.nosFuel||0)+le*.09);}const nosMult=nosWant?(1+nosPwr):1;let motorForce=gasShaped*sputterCut*coldLag*heatLoss*(__ts.powerMult||1)*nosMult*(1-this.wear*.36-this.damage.engine*.26)*(this.gas<0?3450*$t((10+o)/3):(5050+565*er((h-10)/13))/(1+(h/94)**2));
+ // Snow resistance builds with speed. Don't apply the rough-surface
+ // penalty a second time when the driven wheels are still on the shoulder.
+ const inDeepSnow=this.surface==='snow';
+ const snowRear=rig.wheels[1].kind==='snow'||rig.wheels[3].kind==='snow';
+ const snowDrag=inDeepSnow?o*(54+3.2*c)+$t(o/8,-1,1)*1180:0;
+ const rolling=!inDeepSnow&&!snowRear&&f<.46&&f>.29?1200:200+(1-p)*255;
+ let resistance=o*(.382*c+8.4)+$t(o*3,-1,1)*rolling+snowDrag;
  const __lim=__ts.topSpeedKmh+(nosWant?__ts.nosSpeedKmh:0);
  this.maxKmh=__lim;
  let G=motorForce>0&&o>0?Math.min(motorForce,Math.max(0,resistance+ss*(__lim/3.6-c)*5.5)):motorForce;
  // Longitudinal traction under power. Fade the launch benefit on ice,
  // steering lock, handbrake and drift setups. Never inflate lateral grip.
  const driveBias=$t((__ts.hp-250)/340)*(1-loose)*(1-drift)*(1-g)*(1-$t(Math.abs(this.steer)*5))*(1-$t(Math.abs(M)*4));
- const driveCapacity=F*(1+(G>0&&o>=0&&this.brake<.02?.30*driveBias:0));
- let q=$t((Math.abs(G)/Math.max(driveCapacity,1)-.88)*2)*p*(1-.24*loose*(1-drift));if(isBeached&&p>.1)q=Math.max(q,.88);this.spin=ze(this.spin,q,6,le),this.rearGrip=ze(this.rearGrip,1-(.57+.05*drift)*g-(.095+.05*drift)*this.spin-(.045+.125*drift)*p*$t((Math.abs(M)-.065)*4),g>.1?12:this.steer*M>0?6.6:merc?3.9:4.8,le);let __ab=window.__D95_UPGRADE__?window.__D95_UPGRADE__.computeAbsBraking({brake:this.brake,handbrake:g,forwardSpeed:o,frontMaxForce:U,rearMaxForce:driveCapacity,motorForce:G,mass:ss,surfaceMu:Math.min(u,f),clock:re.clock.value,brakeMult:__ts.brakeMult}):null;let K=this.brake*ss*8.7*(__ts.brakeMult||1)*$t(o*4,-1,1),X=__ab?__ab.frontLongForce:$t(-K*.62,-U*.9,U*.9),lt=__ab?__ab.rearLongForce:$t(G*(1-g)-K*.38-g*F*$t(o*4,-1,1),-F*.91,F*.91),dt=(J,ot,yt,R)=>{let rt=Math.sqrt(Math.max(0,ot*ot-yt*yt));return-rt*Math.tanh(R*J/Math.max(1,rt))*(1-.18*$t((Math.abs(J)-.17)*2))},_t=__up.axleForce(rig,0,dt,b,U,X,54e3),Ot=__up.axleForce(rig,1,dt,M,F,lt*F/Math.max(1,driveCapacity)*(.77+.23*g),68e3)*this.rearGrip,Kt=Math.sqrt(Math.max(0,F*F-Ot*Ot))*driveCapacity/Math.max(1,F),Yt=$t(lt,-Kt,Kt),P=_t*A+X*T;
+ // Give the driven wheels a low-speed launch in either direction.
+ const snowLaunch=snowRear&&G!==0&&this.brake<.02?.32*$t(1-c/7)*(1-g):0;
+ const driveCapacity=F*(1+snowLaunch+(G>0&&o>=0&&this.brake<.02?.30*driveBias:0));
+ let q=$t((Math.abs(G)/Math.max(driveCapacity,1)-.88)*2)*p*(1-.24*loose*(1-drift));this.spin=ze(this.spin,q,6,le),this.rearGrip=ze(this.rearGrip,1-(.57+.05*drift)*g-(.095+.05*drift)*this.spin-(.045+.125*drift)*p*$t((Math.abs(M)-.065)*4),g>.1?12:this.steer*M>0?6.6:merc?3.9:4.8,le);let __ab=window.__D95_UPGRADE__?window.__D95_UPGRADE__.computeAbsBraking({brake:this.brake,handbrake:g,forwardSpeed:o,frontMaxForce:U,rearMaxForce:driveCapacity,motorForce:G,mass:ss,surfaceMu:Math.min(u,f),clock:re.clock.value,brakeMult:__ts.brakeMult}):null;let K=this.brake*ss*8.7*(__ts.brakeMult||1)*$t(o*4,-1,1),X=__ab?__ab.frontLongForce:$t(-K*.62,-U*.9,U*.9),lt=__ab?__ab.rearLongForce:$t(G*(1-g)-K*.38-g*F*$t(o*4,-1,1),-F*.91,F*.91),dt=(J,ot,yt,R)=>{let rt=Math.sqrt(Math.max(0,ot*ot-yt*yt));return-rt*Math.tanh(R*J/Math.max(1,rt))*(1-.18*$t((Math.abs(J)-.17)*2))},_t=__up.axleForce(rig,0,dt,b,U,X,54e3),Ot=__up.axleForce(rig,1,dt,M,F,lt*F/Math.max(1,driveCapacity)*(.77+.23*g),68e3)*this.rearGrip,Kt=Math.sqrt(Math.max(0,F*F-Ot*Ot))*driveCapacity/Math.max(1,F),Yt=$t(lt,-Kt,Kt),P=_t*A+X*T;
  const wheelBind=this.damage.wheels.reduce((u,v)=>u+v*(v>.55?1.55:.85),0);
  const bindPulse=wheelBind>.9?(.65+.55*Math.abs(Math.sin(re.clock.value*(5+h*1.8)))):1;
  let I=resistance+$t(o*3,-1,1)*rig.drag+Math.sign(o)*Math.min(h*2100,920*wheelBind*bindPulse),O=(X*A-_t*T+Yt-I)/ss,k=(P+Ot)/ss;this.ax=ze(this.ax,O,8,le);this.ay=ze(this.ay,k,8,le);let rutF=(this.rutPull||0)*$t(c/7,0,1.5)*1850,rutLat=rutF*r,rutFwd=rutF*s*.35,roadYaw=Math.atan(this.roadSlope||0),yawAlign=Math.sin(roadYaw-this.angle)*Math.cos(roadYaw-this.angle)*Math.abs(this.rutPull||0)*$t(c/8,0,1.2)*260;O+=rutFwd/ss;k+=rutLat/ss;this.vx+=(O*s+k*r)*le,this.vz+=(k*s-O*r)*le,this.yaw=l+(($r-.1)*P-Ys*Ot+rutLat*.18+yawAlign+rig.yaw+(window.__D95_UPGRADE__?window.__D95_UPGRADE__.computeYawStabilization({yawRate:l,speed:c,forwardSpeed:o,lateralSpeed:a,rearSlipAngle:M,handbrake:g,gas:this.gas,drift}):-l*(260+c*36)))/eh*le;
@@ -7582,8 +7575,8 @@ function winterCabinAudio(bus){
   change(whisper.hz,459+wind*232+speed*465,.22);
   const onRoad=!road?.flying&&!car.crash;
   const ice=car.mu<.34,deepSnow=car.surface==='snow',rough=car.mu<.55&&!ice,rolling=onRoad?$t(velocity/14):0;
-  const bogSpin=deepSnow&&(car.bogged||0)>.5&&Math.abs(car.gas)>.15?.34:0;
-  change(gravel.gain,Math.max(bogSpin,rolling*(deepSnow?.42:rough?.25:ice?.021:.074)*(1+car.slip*.54)));
+  const snowSpin=deepSnow&&onRoad?car.spin*.34:0;
+  change(gravel.gain,Math.max(snowSpin,rolling*(deepSnow?.42:rough?.25:ice?.021:.074)*(1+car.slip*.54)));
   change(gravel.hz,deepSnow?145+speed*170:230+speed*368+(rough?50:0));
   const dps=road?.dps;
   if(dps&&dps.sirenVol>.005){
@@ -11531,7 +11524,7 @@ var Sx=6713464,xi=3357517;function Al(i,t=!1){function e(s){i.beginPath(),i.move
   const cruiseTxt=showWx?wx.toUpperCase():distName.toUpperCase();
   const engT=Math.round(typeof s.temp==="number"?s.temp:86);
   const hotWarn=engT>=103,coldEng=engT<48&&!s.ignitionOff;
-  const obcMsg=s.damage.lost.includes(true)?"ОТРЫВ КОЛЕСА · РЕМОНТ":s.disabled?"CHECK: НЕ НА ХОДУ":(s.glassGrime||0)>.58?"ГРЯЗЬ НА СТЕКЛЕ · ДВОРНИКИ (V)":hotWarn?"ПЕРЕГРЕВ · ОСТУДИТЕ МОТОР":(s.bogged||0)>.62?"СУГРОБ · РАСКАЧАЙТЕ W/S":s.dpsChase?"ВНИМАНИЕ: ПОГОНЯ ДПС":s.obcAlertTime>0?s.obcAlert:s.refueling?"АЗС · ЗАПРАВКА...":fuel<=0?"ПУСТО · ЭВАКУАТОР (R)":low?"CHECK: РЕЗЕРВ ТОПЛИВА":s.atGasStation&&!s.ignitionOff?"АЗС · ЗАГЛУШИТЕ МОТОР (I)":s.ignitionOff?"ЗАЖИГАНИЕ ВЫКЛ (I)":cruiseTxt;
+  const obcMsg=s.damage.lost.includes(true)?"ОТРЫВ КОЛЕСА · РЕМОНТ":s.disabled?"CHECK: НЕ НА ХОДУ":(s.glassGrime||0)>.58?"ГРЯЗЬ НА СТЕКЛЕ · ДВОРНИКИ (V)":hotWarn?"ПЕРЕГРЕВ · ОСТУДИТЕ МОТОР":s.dpsChase?"ВНИМАНИЕ: ПОГОНЯ ДПС":s.obcAlertTime>0?s.obcAlert:s.refueling?"АЗС · ЗАПРАВКА...":fuel<=0?"ПУСТО · ЭВАКУАТОР (R)":low?"CHECK: РЕЗЕРВ ТОПЛИВА":s.atGasStation&&!s.ignitionOff?"АЗС · ЗАГЛУШИТЕ МОТОР (I)":s.ignitionOff?"ЗАЖИГАНИЕ ВЫКЛ (I)":cruiseTxt;
 
   const key=[kmh,gear,rpmSeg,peakSeg,trip,fSeg,fLit,low?1:0,s.refueling?1:0,blink?1:0,leftOn?1:0,rightOn?1:0,hiOn?1:0,iceWarn?1:0,cruiseOn?1:0,battOn?1:0,checkOn?1:0,crank?Math.round(sag*20):20,ecoSeg,s.surface,clk,tmp,engT,obcMsg,Math.round((s.glassGrime||0)*10),document.fonts.status].join("|");
   if(key===lastKey)return;
@@ -11917,8 +11910,8 @@ r(this.snow,Math.min(t.speed/17,1)*(t.mu===.83?.034:.106)),r(this.skid,t.slip*.1
    }
   }
   // Плотный шлейф снежной пыли от бампера и колёс в глубоких сугробах
-  if(car.surface==='snow'&&!car.crash&&(car.speed>1.8||((car.bogged||0)>.45&&Math.abs(car.gas)>.12))){
-   const snowBurst=Math.min(28,Math.round((car.speed*3.2+(car.bogged||0)*14)*dt*6));
+  if(car.surface==='snow'&&!car.crash&&(car.speed>1.8||car.spin>.45)){
+   const snowBurst=Math.min(28,Math.round((car.speed*3.2+car.spin*14)*dt*6));
    for(let k=0;k<snowBurst;k++){
     const side=k%2?1:-1;
     const bx=car.x+sn*2.05+cs*side*(.72+rand()*.32),bz=car.z-cs*2.05+sn*side*(.72+rand()*.32);
@@ -13175,7 +13168,7 @@ if(controls.open&&!t.crash&&!t.disabled)Dt+=(1.22-Dt)*(1-er((t.speed-.7)/3.8));U
  b=t.x+bx*blend;M=t.z+bz*blend
 }
 const range=V*1.543;
-let St=range*Math.cos(U),Zt=a?.754+cinematic*.13*(a.rail?.direction||1):Rl;an.position.set(b+Math.sin(Zt)*St,D+range*Math.sin(U),M+Math.cos(Zt)*St),an.lookAt(b,D,M)}const midnight=newYearDrive(),controls=carControls(t,assist,e,ot,at),bgNight=new ee(0x1a2842),bgSunset=new ee(0x52151c),bgFog=new ee(0x4f6484);J(0,!0);function ot(B,$=2){It("notice").textContent=B,It("notice").hidden=!1,A=$}let pX=0,pZ=0,pA=0,pAx=0,pAy=0,pLift=0,pPitch=0,offGasHint=0;function syncInterp(){pX=t.x;pZ=t.z;pA=t.angle;pAx=t.ax;pAy=t.ay;pLift=a?a.lift:0;pPitch=a?a.pitch:0}It("startBtn").onclick=()=>{It("startBtn").blur();controls.press("KeyI")};function yt(B){assist.release();a||s.clear(B.x,B.z),It("rescue").hidden=!0,h.clearDebris(),t.reset(B.x,B.z,B.angle),syncInterp(),u(t,0,!0),J(0,!0)}function R(){clearCaption();d95ClearTrafficDebris();document.body.classList.remove("on-highway");It('nightTime').textContent='23:04';It('outside').textContent='−8°C';t.obcClock='23:04';t.obcTemp='−8°C';re.dimensions.value.fill(2.13);if(It("switchRoad"))It("switchRoad").textContent="Трасса";if(career28.free&&t.fuel<=0){t.fuel=t.fuelMax||60;t.outOfFuel=false}t.refueling=false;t.atGasStation=false;t.ignitionOff=false;t.surface='asphalt';t.bogged=0;t.dpsChase=false;t.temp=84;t.cabinFog=0;re.siren.value.set(0,-100,0,0);re.beacon.value.set(0,-100,0,0);re.glare.value=0;re.cabinFog.value=0;a.dispose(),a=null,r.visible=!0,d95TownCones.visible=!0,re.highway.value=0,re.sunset.value=0,me.background.setHex(0x1a2842),re.expressPos.value.w=0,re.night.value.set(0,0,0,0),re.flurry.value=0,o(0),winterSound(e,null),y=0,u.clear()}function rt(){It("duel").hidden=true;clearCaption();d95ClearTrafficDebris();if(It("switchRoad"))It("switchRoad").textContent=a?"Трасса":"Мурино";if(a){R();yt(l);ot("\u041C\u0443\u0440\u0438\u043D\u043E")}else{p&&tt(!1);l={x:t.x,z:t.z,angle:t.angle};document.body.classList.add("on-highway");a=md();a.setCallbacks(ot,s=>e.detail?.event(s),()=>controls.show(false));a.setEmitKdm(u.emitKdm);t.temp=-8;t.cabinFog=.66;t.coolTicks=0;t.bogged=0;t.onThermalStall=()=>{e.detail?.event('stop');ot('Двигатель закипел — остудите на обочине!',3.4);controls.show(false)};r.visible=!1;d95TownCones.visible=!1;re.highway.value=1;atmosphere.reset();midnight.reset();y=0;u.clear();const sp=a.startPose();t.ignitionOff=true;t.rpm=0;yt(sp);controls.show(false);ot((sp.label||"Стоянка")+"  \xB7  Заведите двигатель (I)",3.2)}j(!1)}function it(){
+let St=range*Math.cos(U),Zt=a?.754+cinematic*.13*(a.rail?.direction||1):Rl;an.position.set(b+Math.sin(Zt)*St,D+range*Math.sin(U),M+Math.cos(Zt)*St),an.lookAt(b,D,M)}const midnight=newYearDrive(),controls=carControls(t,assist,e,ot,at),bgNight=new ee(0x1a2842),bgSunset=new ee(0x52151c),bgFog=new ee(0x4f6484);J(0,!0);function ot(B,$=2){It("notice").textContent=B,It("notice").hidden=!1,A=$}let pX=0,pZ=0,pA=0,pAx=0,pAy=0,pLift=0,pPitch=0,offGasHint=0;function syncInterp(){pX=t.x;pZ=t.z;pA=t.angle;pAx=t.ax;pAy=t.ay;pLift=a?a.lift:0;pPitch=a?a.pitch:0}It("startBtn").onclick=()=>{It("startBtn").blur();controls.press("KeyI")};function yt(B){assist.release();a||s.clear(B.x,B.z),It("rescue").hidden=!0,h.clearDebris(),t.reset(B.x,B.z,B.angle),syncInterp(),u(t,0,!0),J(0,!0)}function R(){clearCaption();d95ClearTrafficDebris();document.body.classList.remove("on-highway");It('nightTime').textContent='23:04';It('outside').textContent='−8°C';t.obcClock='23:04';t.obcTemp='−8°C';re.dimensions.value.fill(2.13);if(It("switchRoad"))It("switchRoad").textContent="Трасса";if(career28.free&&t.fuel<=0){t.fuel=t.fuelMax||60;t.outOfFuel=false}t.refueling=false;t.atGasStation=false;t.ignitionOff=false;t.surface='asphalt';t.dpsChase=false;t.temp=84;t.cabinFog=0;re.siren.value.set(0,-100,0,0);re.beacon.value.set(0,-100,0,0);re.glare.value=0;re.cabinFog.value=0;a.dispose(),a=null,r.visible=!0,d95TownCones.visible=!0,re.highway.value=0,re.sunset.value=0,me.background.setHex(0x1a2842),re.expressPos.value.w=0,re.night.value.set(0,0,0,0),re.flurry.value=0,o(0),winterSound(e,null),y=0,u.clear()}function rt(){It("duel").hidden=true;clearCaption();d95ClearTrafficDebris();if(It("switchRoad"))It("switchRoad").textContent=a?"Трасса":"Мурино";if(a){R();yt(l);ot("\u041C\u0443\u0440\u0438\u043D\u043E")}else{p&&tt(!1);l={x:t.x,z:t.z,angle:t.angle};document.body.classList.add("on-highway");a=md();a.setCallbacks(ot,s=>e.detail?.event(s),()=>controls.show(false));a.setEmitKdm(u.emitKdm);t.temp=-8;t.cabinFog=.66;t.coolTicks=0;t.onThermalStall=()=>{e.detail?.event('stop');ot('Двигатель закипел — остудите на обочине!',3.4);controls.show(false)};r.visible=!1;d95TownCones.visible=!1;re.highway.value=1;atmosphere.reset();midnight.reset();y=0;u.clear();const sp=a.startPose();t.ignitionOff=true;t.rpm=0;yt(sp);controls.show(false);ot((sp.label||"Стоянка")+"  \xB7  Заведите двигатель (I)",3.2)}j(!1)}function it(){
  if(a){
   if(t.fuel<=0){
    const drop=a.towToStation(t);
