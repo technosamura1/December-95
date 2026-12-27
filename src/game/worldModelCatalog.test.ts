@@ -18,8 +18,9 @@ import { classifyTrafficMaterial } from './worldStockAssets.ts';
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const ALLOWED_LICENSES = new Set(['CC0 1.0', 'CC BY 4.0', 'CC BY-SA 4.0']);
 
-test('every v2.9 catalog GLB (46 CC0 + 15 authentic Soviet CC-BY/CC-BY-SA = 61 total) exists on disk and parses cleanly', () => {
-  assert.equal(WORLD_MODEL_CATALOG.length, 61, 'Expected 61 total GLB assets in v2.9 catalog (46 CC0 + 15 Soviet CC-BY/CC-BY-SA)');
+test('every v2.9 catalog GLB (46 CC0 + 15 authentic Soviet CC-BY/CC-BY-SA = 61 unique GLBs, 63 variants) exists on disk and parses cleanly', () => {
+  assert.equal(WORLD_MODEL_CATALOG.length, 63, 'Expected 63 catalog entries (61 unique GLB files + 2 cropped Leningrad 1LG-600A variants)');
+  assert.equal(new Set(WORLD_MODEL_CATALOG.map((s) => s.url)).size, 61, 'Expected 61 unique GLB files on disk');
   const seenIds = new Set<string>();
 
   for (const spec of WORLD_MODEL_CATALOG) {
@@ -157,6 +158,14 @@ test('normalizeParsedWorldGlb crops soviet_1lg600a into a single massive 9-story
   assert.ok(b1lg.size[0] >= 28 && b1lg.size[0] <= 36, `1LG-600A length ${b1lg.size[0]}m out of range`);
   assert.ok(b1lg.size[1] >= 27 && b1lg.size[1] <= 30, `1LG-600A height ${b1lg.size[1]}m out of range`);
   assert.ok(b1lg.size[2] >= 13 && b1lg.size[2] <= 17, `1LG-600A depth ${b1lg.size[2]}m out of range`);
+
+  const tower = loadNorm('soviet_1lg_tower');
+  assert.ok(tower.totalTriangles >= 40 && tower.totalTriangles < 500, `1LG tower tris ${tower.totalTriangles} out of range`);
+  assert.ok(tower.size[0] >= 16 && tower.size[1] >= 37 && tower.size[2] >= 16, `1LG tower size out of range: ${tower.size.join('x')}`);
+
+  const block5 = loadNorm('soviet_1lg_5floor');
+  assert.ok(block5.totalTriangles >= 40 && block5.totalTriangles < 500, `1LG 5-floor tris ${block5.totalTriangles} out of range`);
+  assert.ok(block5.size[0] >= 42 && block5.size[1] >= 15 && block5.size[2] >= 14, `1LG 5-floor size out of range: ${block5.size.join('x')}`);
 
   const khrush = loadNorm('soviet_khrushchevka');
   assert.ok(khrush.size[0] >= 38 && khrush.size[2] >= 18, `Khrushchevka size too narrow: ${khrush.size.join('x')}`);

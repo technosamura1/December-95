@@ -368,7 +368,7 @@ async function decodeGlbImages(parsed: ParsedGlb): Promise<(HTMLCanvasElement | 
 }
 
 const PRIORITY_TIER_1 = new Set([
-  'soviet_1lg600a', 'soviet_khrushchevka', 'soviet_panel_big', 'soviet_brick_garage',
+  'soviet_1lg600a', 'soviet_1lg_tower', 'soviet_1lg_5floor', 'soviet_khrushchevka', 'soviet_panel_big', 'soviet_brick_garage',
   'soviet_bus_stop', 'soviet_payphone', 'soviet_fence_po2',
   'pine_snow_1', 'pine_snow_2', 'birch_snow', 'birch_dead_snow', 'bush_snow', 'rock_snow', 'tree_stump',
   'panel_9floor', 'panel_5floor', 'panel_block', 'panel_courtyard', 'village_wood', 'village_gable', 'garage_box',
@@ -400,14 +400,27 @@ export function installWorldModelLoader(): WorldModelsWindowBridge {
   const worldSpecs = WORLD_MODEL_CATALOG.filter((s) => s.category !== 'traffic');
   const loaded = new Map<string, LoadedWorldModel>();
   const listeners = new Set<(id: string, model: LoadedWorldModel) => void>();
+  const rawUrlCache = new Map<string, Promise<{ parsed: ParsedGlb; canvases: (HTMLCanvasElement | null)[] }>>();
   let failedCount = 0;
+
+  const fetchParsedUrl = (url: string) => {
+    let p = rawUrlCache.get(url);
+    if (!p) {
+      p = (async () => {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const parsed = parseGlb(await resp.arrayBuffer());
+        const canvases = await decodeGlbImages(parsed);
+        return { parsed, canvases };
+      })();
+      rawUrlCache.set(url, p);
+    }
+    return p;
+  };
 
   const loadOne = async (spec: WorldModelSpec): Promise<void> => {
     try {
-      const resp = await fetch(spec.url);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const parsed = parseGlb(await resp.arrayBuffer());
-      const canvases = await decodeGlbImages(parsed);
+      const { parsed, canvases } = await fetchParsedUrl(spec.url);
       const model = normalizeParsedWorldGlb(spec, parsed, canvases);
       loaded.set(spec.id, model);
       for (const cb of listeners) {

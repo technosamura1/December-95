@@ -85,14 +85,23 @@ export function deformCarVertex(
   damage: CarDamageState,
   role: 'body' | 'hood' | 'trunk' | 'glass' | 'other' = 'body',
 ): { x: number; y: number; z: number; wear: number } {
-  const gt = cz < 0 ? damage.front : damage.rear;
+  const front = damage.front ?? 0;
+  const rear = damage.rear ?? 0;
+  const left = damage.left ?? 0;
+  const right = damage.right ?? 0;
+  const roof = damage.roof ?? 0;
+  const frame = damage.frame ?? 0;
+  const dents = Array.isArray(damage.dents) ? damage.dents : [];
+  const corners = Array.isArray(damage.corner) ? damage.corner : [0, 0, 0, 0];
+
+  const gt = cz < 0 ? front : rear;
   let offX = 0;
   let offY = 0;
   let offZ = 0;
   let wear = 0;
 
-  for (let i = 0; i < damage.dents.length; i++) {
-    const dent = damage.dents[i];
+  for (let i = 0; i < dents.length; i++) {
+    const dent = dents[i];
     const force = dent.force;
     const sharp = dent.sharp ?? 0;
     const rad = dent.rad ?? 0.44 + force * 0.56;
@@ -122,30 +131,30 @@ export function deformCarVertex(
   const wave = Math.sin(cz * 15 + cx * 4.9 + cy * 1.5);
   const zone = cz < 0 ? 0 : 2;
   const sideMix = clamp01(0.5 + cx * 0.59);
-  const corner = damage.corner[zone] * (1 - sideMix) + damage.corner[zone + 1] * sideMix;
+  const corner = (corners[zone] ?? 0) * (1 - sideMix) + (corners[zone + 1] ?? 0) * sideMix;
   const depth = 0.42 * gt + 0.58 * corner;
   const overhang = Math.max(0, Math.abs(cz) - 0.82);
   const axial = depth * overhang * (overhang > 0.65 ? 1.12 : 0.86);
   const buckle = Math.sin(cx * 13 + cy * 3.4 + cz * 19) * Math.sin(cz * 9.5 + cx * 2.2);
   const sill = smoothstep01((cy - 0.14) / 0.62);
   const cabin = smoothstep01((cy - 0.74) / 0.68);
-  const flank = cx < 0 ? damage.left : damage.right;
+  const flank = cx < 0 ? left : right;
   const sideFold =
     flank * smoothstep01((Math.abs(cx) - 0.14) / 0.62) * smoothstep01((2.15 - Math.abs(cz)) / 1.38);
 
   const hoodFold =
     role === 'hood'
       ? Math.pow(Math.max(0, Math.sin(clamp01((cz + 2.24) / 1.38) * Math.PI)), 1.35) *
-        Math.min(1.05, damage.front * 0.68 + depth * 0.48) *
+        Math.min(1.05, front * 0.68 + depth * 0.48) *
         (0.36 + 0.08 * wave)
       : 0;
   const trunkFold =
     role === 'trunk'
-      ? Math.sin(clamp01((cz - 1.58) / 0.76) * Math.PI) * damage.rear * 0.20
+      ? Math.sin(clamp01((cz - 1.58) / 0.76) * Math.PI) * rear * 0.20
       : 0;
 
-  const roofFold = clamp01(damage.roof * 1.05 + 0.16 * damage.frame + 0.22 * flank);
-  const shear = (damage.left - damage.right) * 0.16 * smoothstep01((cy - 0.40) / 0.82);
+  const roofFold = clamp01(roof * 1.05 + 0.16 * frame + 0.22 * flank);
+  const shear = (left - right) * 0.16 * smoothstep01((cy - 0.40) / 0.82);
 
   // Dampen deformation slightly on glass so panes crack before folding wildly
   const stiff = role === 'glass' ? 0.55 : 1.0;
@@ -187,18 +196,20 @@ export function deformGlbBuffer(
   role: 'body' | 'hood' | 'trunk' | 'glass' | 'other' = 'body',
   tr: GlbBodyTransform = E34_GLB_TRANSFORM,
 ): boolean {
+  const dentsLen = Array.isArray(damage.dents) ? damage.dents.length : 0;
+  const corners = Array.isArray(damage.corner) ? damage.corner : [0, 0, 0, 0];
   const hasAnyDamage =
-    damage.front > 0.002 ||
-    damage.rear > 0.002 ||
-    damage.left > 0.002 ||
-    damage.right > 0.002 ||
-    damage.roof > 0.002 ||
-    damage.frame > 0.002 ||
-    damage.dents.length > 0 ||
-    damage.corner[0] > 0.002 ||
-    damage.corner[1] > 0.002 ||
-    damage.corner[2] > 0.002 ||
-    damage.corner[3] > 0.002;
+    (damage.front ?? 0) > 0.002 ||
+    (damage.rear ?? 0) > 0.002 ||
+    (damage.left ?? 0) > 0.002 ||
+    (damage.right ?? 0) > 0.002 ||
+    (damage.roof ?? 0) > 0.002 ||
+    (damage.frame ?? 0) > 0.002 ||
+    dentsLen > 0 ||
+    (corners[0] ?? 0) > 0.002 ||
+    (corners[1] ?? 0) > 0.002 ||
+    (corners[2] ?? 0) > 0.002 ||
+    (corners[3] ?? 0) > 0.002;
 
   if (!hasAnyDamage) {
     outPositions.set(origPositions);
@@ -715,18 +726,20 @@ export function deformTrafficGlbBuffer(
   tr: TrafficGlbTransform = IDENTITY_TRAFFIC_TRANSFORM,
   role: 'body' | 'hood' | 'trunk' | 'glass' | 'other' = 'body',
 ): boolean {
+  const dentsLen = Array.isArray(damage.dents) ? damage.dents.length : 0;
+  const corners = Array.isArray(damage.corner) ? damage.corner : [0, 0, 0, 0];
   const hasAnyDamage =
-    damage.front > 0.002 ||
-    damage.rear > 0.002 ||
-    damage.left > 0.002 ||
-    damage.right > 0.002 ||
-    damage.roof > 0.002 ||
-    damage.frame > 0.002 ||
-    damage.dents.length > 0 ||
-    damage.corner[0] > 0.002 ||
-    damage.corner[1] > 0.002 ||
-    damage.corner[2] > 0.002 ||
-    damage.corner[3] > 0.002;
+    (damage.front ?? 0) > 0.002 ||
+    (damage.rear ?? 0) > 0.002 ||
+    (damage.left ?? 0) > 0.002 ||
+    (damage.right ?? 0) > 0.002 ||
+    (damage.roof ?? 0) > 0.002 ||
+    (damage.frame ?? 0) > 0.002 ||
+    dentsLen > 0 ||
+    (corners[0] ?? 0) > 0.002 ||
+    (corners[1] ?? 0) > 0.002 ||
+    (corners[2] ?? 0) > 0.002 ||
+    (corners[3] ?? 0) > 0.002;
 
   if (!hasAnyDamage) {
     outPositions.set(origPositions);

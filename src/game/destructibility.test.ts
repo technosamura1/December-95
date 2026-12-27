@@ -189,3 +189,24 @@ test('applyTrafficImpact crumples front-left corner, shatters FL headlight & gla
   assert.equal(state.knockVz, 0);
 });
 
+test('deformTrafficGlbBuffer safely handles partial abandoned-car damage objects without dents or corner arrays', () => {
+  const [lx, ly, lz] = carSpaceToTrafficLocal(-0.55, 0.56, -2.04, VAZ2107_GLB_TRANSFORM);
+  const orig = new Float32Array([lx, ly, lz]);
+  const outPos = new Float32Array(3);
+  const outWear = new Float32Array(1);
+  const partialDamage = {
+    front: 0.42,
+    rear: 0.24,
+    left: 0.22,
+    right: 0.2,
+  } as unknown as CarDamageState;
+
+  assert.doesNotThrow(() => {
+    const changed = deformTrafficGlbBuffer(orig, outPos, outWear, partialDamage, VAZ2107_GLB_TRANSFORM, 'body');
+    assert.equal(changed, true);
+  });
+  assert.ok(Number.isFinite(outPos[0]) && Number.isFinite(outPos[1]) && Number.isFinite(outPos[2]));
+  assert.ok(Number.isFinite(outWear[0]));
+});
+
+

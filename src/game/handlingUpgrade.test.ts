@@ -4,6 +4,8 @@ import {
   computeSteeringAssist,
   computeAbsBraking,
   computeYawStabilization,
+  computeSimcadeForces,
+  getVehicleHandlingProfile,
 } from './handlingUpgrade.ts';
 
 describe('DECEMBER 95 handlingUpgrade', () => {
@@ -111,4 +113,99 @@ describe('DECEMBER 95 handlingUpgrade', () => {
     assert.ok(gripTorque < 0 && driftTorque < 0, 'Both builds should damp positive yaw spin');
     assert.ok(Math.abs(gripTorque) > Math.abs(driftTorque) * 1.35, 'Grip build should stabilize spin significantly more strongly than drift build');
   });
+
+  it('gives distinct handling character across Lightweight, BMW E34, and heavy Mercedes W140', () => {
+    const light = getVehicleHandlingProfile(2);
+    const bmw = getVehicleHandlingProfile(0);
+    const merc = getVehicleHandlingProfile(1);
+
+    // Clear weight & inertia hierarchy: Lightweight < BMW E34 < Mercedes W140
+    assert.ok(light.mass < bmw.mass && bmw.mass < merc.mass);
+    assert.ok(light.yawInertia < bmw.yawInertia && bmw.yawInertia < merc.yawInertia);
+    // Clear agility & steering speed hierarchy: Lightweight > BMW E34 > Mercedes W140
+    assert.ok(light.steerSpeedMult > bmw.steerSpeedMult && bmw.steerSpeedMult > merc.steerSpeedMult);
+    assert.ok(light.frontStiffness > bmw.frontStiffness && bmw.frontStiffness > merc.frontStiffness);
+
+    const steerStep = (profile: typeof bmw) =>
+      computeSteeringAssist({
+        rawTurn: 1,
+        speed: 18,
+        forwardSpeed: 18,
+        lateralSpeed: 0,
+        yawRate: 0,
+        rearGrip: 1,
+        handbrake: 0,
+        drift: 0,
+        steering: 1,
+        wheelDamageFrontMax: 0,
+        wheelPull: 0,
+        wheelShudder: 0,
+        currentSteer: 0,
+        dt: 1 / 60,
+        profile,
+      }).nextSteer;
+
+    assert.ok(steerStep(light) > steerStep(bmw), 'Lightweight car should turn in faster than BMW E34');
+    assert.ok(steerStep(bmw) > steerStep(merc), 'BMW E34 should turn in faster than heavy Mercedes W140');
+
+    const turnInAccel = (profile: typeof bmw) =>
+      computeYawStabilization({
+        yawRate: 0,
+        speed: 18,
+        forwardSpeed: 18,
+        lateralSpeed: 0,
+        rearSlipAngle: 0,
+        handbrake: 0,
+        gas: 0.6,
+        drift: 0,
+        rawTurn: 1,
+        steer: 0.2,
+        surfaceMu: 0.55,
+        profile,
+      }) / profile.yawInertia;
+
+    assert.ok(turnInAccel(light) > turnInAccel(bmw), 'Lightweight car should have sharpest yaw turn-in');
+    assert.ok(turnInAccel(bmw) > turnInAccel(merc), 'BMW E34 should rotate more eagerly than Mercedes W140');
+  });
+
+  it('computes Forza/NFS simcade lateral damping when straightening and drift momentum assist during controlled slides', () => {
+    const bmw = getVehicleHandlingProfile(0);
+    const straight = computeSimcadeForces({
+      rawTurn: 0,
+      steer: 0,
+      forwardSpeed: 22,
+      lateralSpeed: 2.5,
+      yawRate: 0,
+      gas: 0.5,
+      brake: 0,
+      handbrake: 0,
+      rearSlipAngle: 0.1,
+      surfaceMu: 0.55,
+      drift: 0,
+      profile: bmw,
+    });
+    assert.ok(straight.lateralForce < -500, 'Straight-line simcade assist should damp residual sideways slide');
+    assert.equal(straight.forwardForce, 0, 'No drift boost when driving straight');
+
+    const drifting = computeSimcadeForces({
+      rawTurn: 1,
+      steer: 0.25,
+      forwardSpeed: 18,
+      lateralSpeed: 5.5,
+      yawRate: 0.5,
+      gas: 0.9,
+      brake: 0,
+      handbrake: 0,
+      rearSlipAngle: 0.42,
+      surfaceMu: 0.48,
+      drift: 0.2,
+      profile: bmw,
+    });
+    assert.ok(drifting.forwardForce > 500, 'Controlled throttle drift should retain forward momentum');
+    assert.ok(
+      Math.abs(drifting.lateralForce) < Math.abs(straight.lateralForce) * 1.1,
+      'Active drift should relax lateral scrub damping so the car holds its slide angle',
+    );
+  });
 });
+
