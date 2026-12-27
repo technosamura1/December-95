@@ -347,7 +347,9 @@ export function makeVolumetricConeMaterial(THREE, sharedUniforms, opts) {
             clock: sharedUniforms.clock,
             car: sharedUniforms.car,
             flurry: sharedUniforms.flurry,
-            storm: sharedUniforms.storm,
+            storm: sharedUniforms.storm ?? {
+                value: 0
+            },
             night: sharedUniforms.night,
             uConeColor: {
                 value: col

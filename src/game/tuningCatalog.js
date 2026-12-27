@@ -1,4 +1,4 @@
-import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=bba3cf481129';
+import { DEFAULT_PLATE, formatRussianPlate } from './e34LiveFeatures.js?v=1b315e735a80';
 export const PAINT_PALETTE = [
     {
         name: 'Диамант чёрный',

@@ -184,6 +184,7 @@ export function computeSimcadeForces(inp) {
 }
 export function installHandlingUpgrade() {
     const api = {
+        assistCorner,
         createWheelRig,
         stepWheels,
         axleForce,
@@ -214,6 +215,9 @@ export function createWheelRig() {
         }));
     return {
         wheels,
+        turn: 0,
+        alignTime: 0,
+        driftTime: 0,
         front: 0,
         rear: 0,
         yaw: 0,
@@ -269,4 +273,50 @@ export function axleForce(rig, axle, force, slip, max, longitudinal, stiffness) 
     const left = a.capacity / Math.max(.001, a.capacity + b.capacity);
     rig.yaw += longitudinal * (2 * left - 1) * .54;
     return force(slip, max * left, longitudinal * left, stiffness * .5) + force(slip, max * (1 - left), longitudinal * (1 - left), stiffness * .5);
+}
+export function assistCorner(car, turn, heavy, dt) {
+    const { rig, performance: tune } = car;
+    const sin = Math.sin(car.angle), cos = Math.cos(car.angle);
+    const forward = sin * car.vx - cos * car.vz;
+    if (forward <= 3 || car.disabled || car.ignitionOff || car.hit > 1 || car.damage.lost.includes(true)) {
+        rig.turn = rig.alignTime = rig.driftTime = 0;
+        return;
+    }
+    const side = cos * car.vx + sin * car.vz;
+    const slip = Math.atan2(side, forward);
+    const drift = tune.drift;
+    const roadGrip = Math.min(rig.front, rig.rear);
+    const loose = clamp((.65 - roadGrip) / .38);
+    const grip = clamp(roadGrip * (1 + tune.gripBonus) * (1 + tune.snowTraction * loose), 0, 1.12);
+    const w = car.damage.wheels;
+    const condition = (car.damage.flat.includes(true) ? .48 : 1) * (1 - .65 * Math.max(w[0], w[1], w[2], w[3]));
+    if (car.hand > .25) rig.driftTime = .18 + drift * .85;
+    else rig.driftTime = Math.max(0, rig.driftTime - dt);
+    const assist = clamp(1 - rig.driftTime * 6) * clamp((forward - 3) / 6) * clamp(1 - car.hand * 2) * condition * (1 - .82 * drift) * clamp((1.28 - Math.abs(slip)) / .65);
+    const demand = turn * (.76 + .24 * Math.abs(turn));
+    const releasing = demand * rig.turn < 0 || Math.abs(demand) < Math.abs(rig.turn);
+    const heading = car.roadAssist ? Math.atan(car.curveAhead) - car.angle : 0;
+    const bend = clamp((Math.sin(heading) * turn - .06) * 3.4) * clamp(Math.cos(heading) * 2);
+    const rate = (releasing ? 12 : 6.2 - 2.7 * clamp((forward - 10) / 28)) * (1 + bend);
+    rig.turn = moveToward(rig.turn, demand, dt * rate * tune.steering);
+    if (Math.abs(turn) > .04) rig.alignTime = 1.18;
+    else rig.alignTime = Math.max(0, rig.alignTime - dt);
+    if (!assist) return;
+    const lock = Math.min(1.12, (7.5 + 20 * grip) / forward);
+    const maxYaw = Math.min(2.15, lock * (1 + 2.25 * bend)) * (heavy ? .91 : 1);
+    let target = rig.turn * maxYaw;
+    if (car.roadAssist && rig.alignTime > 0 && Math.abs(turn) < .04) {
+        const delta = Math.atan(car.roadSlope) - car.angle;
+        const error = Math.atan2(Math.sin(delta), Math.cos(delta));
+        const fade = clamp((.52 - Math.abs(error)) / .23) * clamp(rig.alignTime * 3);
+        target += clamp(error * 5.5, -.54, .54) * fade * (1 - Math.abs(rig.turn));
+    }
+    const recovery = clamp(slip * 2.4, -.72, .72);
+    const response = (heavy ? 8.5 : 10.5) * (.68 + .42 * grip) * (1 + .9 * bend);
+    car.yaw += (target + recovery - car.yaw) * (1 - Math.exp(-response * dt * assist));
+    const correction = clamp(-slip * (7.5 + 10 * bend), -maxYaw * 1.28, maxYaw * 1.28) * assist * dt;
+    const c = Math.cos(correction), s = Math.sin(correction);
+    const x = car.vx, z = car.vz;
+    car.vx = x * c - z * s;
+    car.vz = z * c + x * s;
 }
