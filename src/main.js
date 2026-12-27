@@ -1,13 +1,13 @@
-import { installW140 } from './game/w140.js?v=966f67031984';
-import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=966f67031984';
-import { installTuningCatalog } from './game/tuningCatalog.js?v=966f67031984';
-import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=966f67031984';
-import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=966f67031984';
-import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=966f67031984';
-import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=966f67031984';
-import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=966f67031984';
-import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=966f67031984';
-import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=966f67031984';
+import { installW140 } from './game/w140.js?v=50b238b2a73b';
+import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=50b238b2a73b';
+import { installTuningCatalog } from './game/tuningCatalog.js?v=50b238b2a73b';
+import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=50b238b2a73b';
+import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=50b238b2a73b';
+import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=50b238b2a73b';
+import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=50b238b2a73b';
+import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=50b238b2a73b';
+import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=50b238b2a73b';
+import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=50b238b2a73b';
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();
@@ -45,7 +45,7 @@ window.__D95_DESTRUCT__ = {
     IDENTITY_TRAFFIC_TRANSFORM
 };
 const script = document.createElement('script');
-script.src = './december95-engine.js?v=966f67031984';
+script.src = './december95-engine.js?v=50b238b2a73b';
 script.async = false;
 let savedMercedes = false;
 try {
