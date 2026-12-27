@@ -11996,6 +11996,12 @@ function Jd(i,t,e,n){
   for(const tune of drafts.values())amount+=career28.price(tune);
   return amount;
  }
+ function cancelPreview(){
+  if(career28.free||!quote())return false;
+  drafts.clear();
+  Object.assign(l,original);closeLids();setCamPreset('photo');renderParts();syncUI();
+  return true;
+ }
  function checkout(){
   quote();
   if(!career28.checkout([...drafts.values()])){
@@ -12349,6 +12355,10 @@ function Jd(i,t,e,n){
   const stageTop=Math.max(x.top,titleBottom),stageBottom=Math.min(x.bottom,barTop);
   const stageH=Math.max(85,stageBottom-stageTop);
   const baseDist=Math.max(4.35*A/stageH,10.2*A/Math.max(1,x.width))*zoom*(l.vehicle===1?1.075:1);
+  // Portrait framing can move the camera outside the garage. Clip only foreground
+  // structures, keeping the whole turntable and the vehicle inside the frustum.
+  r.near=Math.max(.05,baseDist-5.8);
+  r.far=Math.max(80,baseDist+35);
   r.position.set(Math.sin(h)*Math.cos(pitch)*baseDist,Math.sin(pitch)*baseDist+.36,focusZ+Math.cos(h)*Math.cos(pitch)*baseDist);
   r.lookAt(0,targetY,focusZ);
   r.setViewOffset(T,A,T/2-(x.left+x.width/2),A/2-(stageTop+stageBottom)/2,T,A);
@@ -12369,7 +12379,7 @@ function Jd(i,t,e,n){
   t.mesh.rotation.y=0;
   e.draw(s,r);
  }
- return{open:g,close:p,render:S,checkout};
+ return{open:g,close:p,render:S,checkout,cancelPreview};
 }
 function winterFronts(){
  // Dynamic weather regimes: snowDensity, groundFog, crosswindMps, gustStrength, gripMult, tempOffset, label
@@ -13056,7 +13066,7 @@ function ft(B){
  if(m)j(false);
  cleanView(active);return
 }
-if(B==="KeyF"){It("full").click();return}if(X){if(B==="Escape"){if(career28.free||It("undoTune").disabled)I();else It("undoTune").click()}return}if(!It("settings").hidden){B==="Escape"&&k(!1);return}if(B==="KeyK"&&!X){d95OpenPhoto();return}if(B==="KeyG"){j(!1);if(a){const drop=a.towToService(t);yt(drop);P(a.serviceBay(t.z));}else{P(null);}return}if(t.disabled&&B==="KeyR"){openRepair();return}B==="KeyM"&&toggleSpeaker(),(B==="Escape"||B==="KeyP")&&j(!m),B==="KeyR"&&it(),m&&B==="KeyR"&&j(!1),e.muted?e.volume(m):at()}let Gt={rescue:"KeyR",pause:"Escape",go:"Escape",return:"KeyR",toShop:"KeyG",sound:"KeyM"};for(let[B,$]of Object.entries(Gt))if(It(B))It(B).onclick=Mt=>{Mt.currentTarget.blur(),ft($)};for(let B of document.querySelectorAll("[data-code]"))B.addEventListener("touchstart",$=>$.preventDefault(),{passive:!1}),B.onpointerdown=$=>{B.setPointerCapture($.pointerId),d.add(B.dataset.code),at(),B.classList.add("active")},B.onlostpointercapture=()=>{d.delete(B.dataset.code),B.classList.remove("active")};addEventListener("keydown",B=>{B.altKey||B.metaKey||B.ctrlKey||B.code!=="Escape"&&(X||!It("settings").hidden)||((B.code==="Tab"||B.code.startsWith("Arrow")||B.code==="Space")&&B.preventDefault(),B.repeat||(ft(B.code),!X&&!m&&d.add(B.code)))}),addEventListener("keyup",B=>d.delete(B.code)),addEventListener("blur",()=>{assist.release(),window._d95ResetOne?.(),d.clear(),g&&j(!0)}),document.addEventListener("visibilitychange",()=>{document.hidden&&j(!0)}),It("view").onpointerdown=at;// === v5: ВИБРООТКЛИК, РЕЖИМЫ E34, НЕВИДИМОЕ УПРАВЛЕНИЕ 1 ПАЛЬЦЕМ И МЫЛЬНИЦА ’95 ===
+if(B==="KeyF"){It("full").click();return}if(X){if(B==="Escape"&&!Ot.cancelPreview())I();return}if(!It("settings").hidden){B==="Escape"&&k(!1);return}if(B==="KeyK"&&!X){d95OpenPhoto();return}if(B==="KeyG"){j(!1);if(a){const drop=a.towToService(t);yt(drop);P(a.serviceBay(t.z));}else{P(null);}return}if(t.disabled&&B==="KeyR"){openRepair();return}B==="KeyM"&&toggleSpeaker(),(B==="Escape"||B==="KeyP")&&j(!m),B==="KeyR"&&it(),m&&B==="KeyR"&&j(!1),e.muted?e.volume(m):at()}let Gt={rescue:"KeyR",pause:"Escape",go:"Escape",return:"KeyR",toShop:"KeyG",sound:"KeyM"};for(let[B,$]of Object.entries(Gt))if(It(B))It(B).onclick=Mt=>{Mt.currentTarget.blur(),ft($)};for(let B of document.querySelectorAll("[data-code]"))B.addEventListener("touchstart",$=>$.preventDefault(),{passive:!1}),B.onpointerdown=$=>{B.setPointerCapture($.pointerId),d.add(B.dataset.code),at(),B.classList.add("active")},B.onlostpointercapture=()=>{d.delete(B.dataset.code),B.classList.remove("active")};addEventListener("keydown",B=>{B.altKey||B.metaKey||B.ctrlKey||B.code!=="Escape"&&(X||!It("settings").hidden)||((B.code==="Tab"||B.code.startsWith("Arrow")||B.code==="Space")&&B.preventDefault(),B.repeat||(ft(B.code),!X&&!m&&d.add(B.code)))}),addEventListener("keyup",B=>d.delete(B.code)),addEventListener("blur",()=>{assist.release(),window._d95ResetOne?.(),d.clear(),g&&j(!0)}),document.addEventListener("visibilitychange",()=>{document.hidden&&j(!0)}),It("view").onpointerdown=at;// === v5: ВИБРООТКЛИК, РЕЖИМЫ E34, НЕВИДИМОЕ УПРАВЛЕНИЕ 1 ПАЛЬЦЕМ И МЫЛЬНИЦА ’95 ===
 function d95Buzz(pat){if(Vn.haptics&&navigator.vibrate)try{navigator.vibrate(pat)}catch{}}
 window._d95Buzz=d95Buzz;
 const d95OneCtl={id:null,ox:0,oy:0,turn:0,gas:0,brake:0,hand:false};

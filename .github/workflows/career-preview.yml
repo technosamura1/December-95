@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        smoke: [night,career]
+        smoke: [night,career,garage]
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
