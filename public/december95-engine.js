@@ -8312,7 +8312,6 @@ function stepFuel(p,x,v,index,local,info){
   if(!reserveNotified){
    reserveNotified=true;
    t.ensureGasStationAhead(index);
-   reloadAhead(index);
    if(p.fuel>0)notifyCallback?.('Резерв топлива · АЗС на маршруте впереди',2.6);
   }
  }else{
@@ -12022,8 +12021,7 @@ function Jd(i,t,e,n){
  }
  function cancelPreview(){
   if(career28.free||!quote())return false;
-  drafts.clear();
-  Object.assign(l,original);closeLids();setCamPreset('photo');renderParts();syncUI();
+  undoBtn.click();
   return true;
  }
  function checkout(){
@@ -12092,7 +12090,7 @@ function Jd(i,t,e,n){
  }
  const undoBtn=It("undoTune");
  if(undoBtn)undoBtn.onclick=()=>{
-  if(undoBtn.dataset.all==='1')drafts.clear();
+  if(undoBtn.dataset.other==='1')drafts.delete(l.vehicle===1?0:1);
   Object.assign(l,original);closeLids();setCamPreset("photo");renderParts();syncUI();
  };
  const tabsEl=It("tuneTabs");
@@ -12232,9 +12230,12 @@ function Jd(i,t,e,n){
   const changed=Object.keys(original).some(key=>original[key]!==l[key]);
   const pendingElsewhere=[...drafts].some(([id,tune])=>id!==l.vehicle&&career28.price(tune)>0);
   undoBtn.disabled=!changed&&!pendingElsewhere;
-  undoBtn.dataset.all=pendingElsewhere?'1':'0';
-  undoBtn.textContent=pendingElsewhere?'Отменить всё':'Отменить';
-  undoBtn.title=pendingElsewhere?'Убрать изменения обеих машин':'Вернуть сборку при въезде в гараж';
+  // The visible car takes priority. Expose a pending purchase on the other car when this one is clean.
+  const undoOther=!changed&&pendingElsewhere;
+  const otherName=l.vehicle===1?'BMW':'S600';
+  undoBtn.dataset.other=undoOther?'1':'0';
+  undoBtn.textContent=undoOther?'Отмена · '+otherName:'Отменить';
+  undoBtn.title=undoOther?'Отменить изменения '+otherName:'Вернуть сборку при въезде в гараж';
   for(const tb of TABS){
    for(const def of (tb.items||[])){
     const sp=It("part-"+def.key);
