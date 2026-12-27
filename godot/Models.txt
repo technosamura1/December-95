@@ -1,20 +1,37 @@
 December '95 · BMW E34 body and wheel from public/models/e34 in the original game.
 https://github.com/technosamura1/December-95
 
-Scenery and traffic from the project's worldModelCatalog. Recoloured and rescaled for the winter scenes.
-panel_5floor  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/residencial/predio_apartamentos_precario.glb
-brick_3floor  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/buildings_pack_3/3Story_Balcony_Mat.glb
-village_wood  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/residencial/casa_madeira_sul.glb
-garage_box  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/anexos/garagem_economica.glb
-cafe_roadside  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/restaurante.glb
-gas_station  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/comercial/posto_combustivel.glb
-bus_stop  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/ponto_onibus.glb
-kiosk  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/quiosque.glb
-power_pole  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/poste_energia.glb
-wood_fence  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/cerca_madeira.glb
-pine_snow_1  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/PineTree_Snow_1.glb
-pine_snow_2  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/PineTree_Snow_2.glb
-birch_dead_snow  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/BirchTree_Dead_Snow_1.glb
-bush_snow  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/Bush_Snow_1.glb
-rock_snow  ·  Quaternius (via trebeljahr/quaternius-showcase)  ·  CC0 1.0  ·  https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/Rock_Snow_1.glb
-sedan_90s  ·  Kayque / kit-cidade-lowpoly  ·  CC0 1.0  ·  https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/veiculos/carro.glb
+Environment and traffic from the original web project. Materials, transforms and meshes converted for Godot.
+
+power_pole • Kayque / kit-cidade-lowpoly • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/poste_energia.glb
+power_pylon • Kayque / kit-cidade-lowpoly • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/energia/torre_transmissao.glb
+streetlight_single • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/street_pack/Streetlight_Single.glb
+sign_stop • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/street_pack/Sign_Stop.glb
+sign_warning • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/street_pack/Sign_Triangle.glb
+bench • Kayque / kit-cidade-lowpoly • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/banco_praca.glb
+dumpster • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/survival_pack/Trashcan.glb
+trash_bin • Kayque / kit-cidade-lowpoly • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/lixeira.glb
+wood_log • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/survival_pack/WoodLog.glb
+barrel_drum • Kayque / kit-cidade-lowpoly • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly/blob/main/models/mobiliario/barril_chuva.glb
+metal_barrel • Jorge Camacho (Poly Haven) • CC0 1.0 • https://polyhaven.com/a/Barrel_01
+pine_snow_1 • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/PineTree_Snow_1.glb
+pine_snow_2 • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/PineTree_Snow_2.glb
+birch_snow • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/BirchTree_Snow_1.glb
+birch_dead_snow • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/BirchTree_Dead_Snow_1.glb
+bush_snow • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/Bush_Snow_1.glb
+rock_snow • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/Rock_Snow_1.glb
+tree_stump • Quaternius (via trebeljahr/quaternius-showcase) • CC0 1.0 • https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/nature_pack/TreeStump.glb
+soviet_1lg600a • Shotkey • CC BY-SA 4.0 • https://sketchfab.com/3d-models/1lg-600a-lite-ussr-panel-house-from-leningrad-fc32a61113be40c89f2c65015e03e93c
+https://creativecommons.org/licenses/by-sa/4.0/
+soviet_khrushchevka • Anthony36 • CC BY 4.0 • https://sketchfab.com/3d-models/khrushchevka-ussr-building-a9b9f378081e456b8b5e221a8eb1546e
+https://creativecommons.org/licenses/by/4.0/
+soviet_brick_garage • mindchamber222 • CC BY 4.0 • https://sketchfab.com/3d-models/soviet-brick-storage-garage-low-poly-c1e93ea3b27747d2a05f28c59d426600
+https://creativecommons.org/licenses/by/4.0/
+soviet_bus_stop • GameDev Nick • CC BY 4.0 • https://sketchfab.com/3d-models/old-soviet-bus-stop-fe4d132434c24e1c8447a6d1190e8c6d
+https://creativecommons.org/licenses/by/4.0/
+soviet_payphone • Richard Speight • CC BY 4.0 • https://sketchfab.com/3d-models/old-soviet-payphone-5dbd7fd069744e55869c66566c981d4c
+https://creativecommons.org/licenses/by/4.0/
+sedan_90s • Kayque • CC0 1.0 • https://github.com/kayquer/kit-cidade-lowpoly
+
+Converted versions of licensed models and textures retain their respective licenses.
+Materials and textures: Poly Haven CC0, https://polyhaven.com/textures.

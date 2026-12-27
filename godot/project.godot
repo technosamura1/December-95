@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Декабрь, 1995"
-config/version="4.0-alpha.1"
+config/version="4.0-alpha.2"
 run/main_scene="res://drive.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.026,0.053,0.102,1)

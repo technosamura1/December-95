@@ -1,8 +1,6 @@
 extends Node3D
 var wheels=[]
 var tails=[]
-var beams=[]
-var beam_mat=ShaderMaterial.new()
 var tail_mat=StandardMaterial3D.new()
 var red=ShaderMaterial.new()
 var spin=0.
@@ -27,11 +25,10 @@ func build(road):
   var mat=m.mesh.surface_get_material(0)
   if mat:
    var new_mat=mat.duplicate()
-   new_mat.albedo_color=Color(.44,.57,.72)
+   new_mat.albedo_color=Color(.14,.19,.25)
    new_mat.metallic=.25
    new_mat.roughness=.31
    m.material_override=new_mat
- beam_mat.shader=preload("res://beam.gdshader")
  tail_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  tail_mat.albedo_color=Color("f92618")
  red.shader=preload("res://glow.gdshader")
@@ -49,14 +46,6 @@ func build(road):
   tails.append(road.flare(lean,Vector3(.61*side,.679,2.472),2.85,red))
   road.box(lean,Vector3(.571*side,.586,-2.18),Vector3(.38,.136,.1),road.amber)
   road.flare(lean,Vector3(.562*side,.594,-2.255),1.32,road.glow)
-  var beam=MeshInstance3D.new()
-  var plane=PlaneMesh.new()
-  plane.size=Vector2(1,1)
-  beam.mesh=plane
-  beam.material_override=beam_mat
-  add_child(beam)
-  beam.position.x=side*.59
-  beams.append(beam)
   var p=CPUParticles3D.new()
   add_child(p)
   p.position=Vector3(side*.784,.24,1.62)
@@ -107,15 +96,8 @@ func update_car(dt:float,vel:float,steer:float,braking:bool,loose:bool,sliding:b
   w.rotation=Vector3(spin,-steer*.4 if w.position.z<0 else 0.,0.)
  lean.rotation.z=lerpf(lean.rotation.z,steer*clampf(vel*.003,-.04,.065),dt*7.)
  lean.rotation.x=lerpf(lean.rotation.x,-.04 if braking else .005,dt*7.)
- red.set_shader_parameter("tint",Color(1,.04,.005,2.1 if braking else 1.1))
+ red.set_shader_parameter("tint",Color(1,.04,.005,1.7 if braking else .81))
  tail_mat.albedo_color=Color("ff6951") if braking else Color("f12511")
- var reach=(26. if high else 16.)*(1.-climate.z*.36)
- for b in beams:
-  b.scale=Vector3(9. if high else 6.,1,reach)
-  b.position.z=-2.16-reach*.5
-  b.position.y=.465
-  b.rotation.x=-.22/reach
- beam_mat.set_shader_parameter("haze",climate.y)
  for p in wake:
   p.emitting=abs(vel)>1.5
   p.scale_amount_max=.65 if loose or sliding else .32+climate.z*.21

@@ -8,7 +8,7 @@ var buffer
 var mix_rate=22050.
 var muted=false
 func _ready():
- if DisplayServer.get_name()=="headless":return
+ if DisplayServer.get_name()=="headless" or "--shots" in OS.get_cmdline_user_args():return
  var synth=AudioStreamGenerator.new()
  synth.mix_rate=mix_rate
  synth.buffer_length=.18

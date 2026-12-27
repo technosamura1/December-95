@@ -1,19 +1,19 @@
 extends Node3D
-# Samples of the original seed 1995 at two metre intervals. +s is north (-Z).
-const END = 2032.0
-const START = 32.0
-var road := ShaderMaterial.new()
-var world := ShaderMaterial.new()
-var geo: Array
-var areas: Array
-var meshes := {}
-var stretches := []
-var lights := []
-var rng := RandomNumberGenerator.new()
-var amber := StandardMaterial3D.new()
-var glow := ShaderMaterial.new()
-var iron := StandardMaterial3D.new()
-
+const START = 50.0
+const END = 2050.0
+var road=ShaderMaterial.new()
+var world=ShaderMaterial.new()
+var geo:Array
+var areas:Array
+var meshes={}
+var stretches=[]
+var lights=[]
+var amber=StandardMaterial3D.new()
+var glow=ShaderMaterial.new()
+var materials=[]
+var models=[]
+var surfaces=[]
+var maps={}
 func sample(s: float) -> Vector3:
  var t = clampf(s*.5,0,geo.size()-1.001)
  var a = geo[int(t)]
@@ -30,26 +30,129 @@ func build():
  var data = JSON.parse_string(FileAccess.get_file_as_string("res://route.json"))
  geo=data.geo
  areas=data.areas
- rng.seed=1995
  world.shader=preload("res://world.gdshader")
  road.shader=preload("res://road.gdshader")
  glow.shader=preload("res://glow.gdshader")
  glow.set_shader_parameter("tint",Color(1,.48,.122,1.4))
  amber.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  amber.albedo_color=Color("fff4b7")
- iron.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- iron.albedo_color=Color("1a2441")
- for item in data.meta:
-  bake(item,data.meta[item])
- build_fir()
- for k in 36:
-  var chunk=Node3D.new()
-  chunk.name="Section_%02d"%k
-  add_child(chunk)
-  stretches.append(chunk)
-  surface(chunk,60*k)
-  decorate(chunk,k)
-  chunk.visible=k<2
+ var textures={"noiseTex":"noise.png","asphaltTex":"asphalt_diff.jpg","asphaltNor":"asphalt_nor.jpg","snowTex":"snow_diff.jpg","snowNor":"snow_nor.jpg","facadeTex":"plaster_facade_diff.jpg","propTex":"concrete_diff.jpg","woodTex":"wood_diff.jpg","metalTex":"metal_diff.jpg","cliffTex":"cliff_diff.jpg","brickTex":"brick_old_diff.jpg","corrugatedTex":"corrugated_metal_diff.jpg","slateTex":"slate_roof_diff.jpg","plasterTex":"plaster_facade_diff.jpg","slushTex":"slush_mud_diff.jpg","asphaltSnowTex":"asphalt_snow_diff.jpg"}
+ for key in textures:maps[key]=load("res://maps/"+textures[key])
+ bind_lighting(road)
+ bind_lighting(world)
+ world.set_shader_parameter("uBaseColor",Vector3.ONE)
+ bake("sedan_90s",data.meta.sedan_90s)
+ var source=stream("models")
+ for meta in JSON.parse_string(FileAccess.get_file_as_string("res://tract/catalog.json")):
+  models.append(read_mesh(source,false))
+  if meta[1]<0:
+   surfaces.append(road)
+   continue
+  var mat=ShaderMaterial.new()
+  mat.shader=world.shader
+  bind_lighting(mat)
+  var color=meta[2]
+  mat.set_shader_parameter("uBaseColor",Vector3(color[0],color[1],color[2]))
+  mat.set_shader_parameter("uRole",float(meta[1]))
+  mat.set_shader_parameter("uLitWindows",1. if meta[4] else 0.)
+  mat.set_shader_parameter("uRoofY",maxf(4.,meta[5]-2.9))
+  var texture="res://maps/"+meta[0]+".png"
+  if meta[3] and ResourceLoader.exists(texture):
+   mat.set_shader_parameter("uMap",load(texture))
+   mat.set_shader_parameter("uHasMap",1.)
+  surfaces.append(mat)
+ for i in 18:load_section(i)
+
+func bind_lighting(mat):
+ materials.append(mat)
+ for key in maps:mat.set_shader_parameter(key,maps[key])
+ mat.set_shader_parameter("highway",1.)
+ mat.set_shader_parameter("headSides",Vector2.ONE)
+ mat.set_shader_parameter("bodyY",.63)
+ mat.set_shader_parameter("tailLight",1.)
+ mat.set_shader_parameter("dimensions",PackedFloat32Array([2.,2.,2.]))
+ var far=Vector4(5000,5000,0,-1)
+ mat.set_shader_parameter("traffic",PackedVector4Array([far,far,far]))
+
+# Little-endian, byte-count-prefixed mesh arrays from the browser route.
+func stream(id):
+ var io=StreamPeerBuffer.new()
+ io.data_array=FileAccess.get_file_as_bytes("res://tract/"+id+".bin").decompress_dynamic(64000000,FileAccess.COMPRESSION_GZIP)
+ return io
+
+func buf(io)->PackedByteArray:
+ var length=io.get_u32()
+ return io.get_data(length)[1] if length else PackedByteArray()
+
+func read_mesh(io,terrain):
+ var a=[]
+ a.resize(Mesh.ARRAY_MAX)
+ a[Mesh.ARRAY_VERTEX]=buf(io).to_vector3_array()
+ a[Mesh.ARRAY_NORMAL]=buf(io).to_vector3_array()
+ var uv=buf(io)
+ if uv.size():a[Mesh.ARRAY_TEX_UV]=uv.to_vector2_array()
+ if terrain:
+  a[Mesh.ARRAY_COLOR]=buf(io).to_color_array()
+  var flag=PackedVector2Array()
+  flag.resize(a[Mesh.ARRAY_VERTEX].size())
+  flag.fill(Vector2(5.,0.))
+  a[Mesh.ARRAY_TEX_UV2]=flag
+ a[Mesh.ARRAY_INDEX]=buf(io).to_int32_array()
+ var mesh=ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+ return mesh
+
+func vec(d,j):
+ return Vector3(d[j],d[j+1],d[j+2])
+
+func load_section(k):
+ var io=stream("zone%02d"%k)
+ var part=Node3D.new()
+ part.name="Section_%02d"%k
+ add_child(part)
+ part.position.z=-120.*k
+ stretches.append(part)
+ var surface=MeshInstance3D.new()
+ surface.mesh=read_mesh(io,true)
+ surface.material_override=road
+ part.add_child(surface)
+ var lamps=buf(io).to_float32_array()
+ for j in range(0,lamps.size(),4):
+  var lamp=vec(lamps,j)
+  lights.append(Vector4(lamp.x,lamp.y,lamp.z+part.position.z,lamps[j+3]))
+  if lamp.y>5.:flare(part,lamp+Vector3(.08,.16,.1),4.1,glow)
+ for group in io.get_u32():
+  var id=io.get_u32()
+  var d=buf(io).to_float32_array()
+  var mm=MultiMesh.new()
+  mm.transform_format=MultiMesh.TRANSFORM_3D
+  mm.use_colors=true
+  mm.use_custom_data=true
+  mm.mesh=models[id]
+  mm.instance_count=int(d.size()/16.)
+  for i in mm.instance_count:
+   var j=i*16
+   mm.set_instance_transform(i,Transform3D(Basis(vec(d,j),vec(d,j+3),vec(d,j+6)),vec(d,j+9)))
+   mm.set_instance_color(i,Color(d[j+12],d[j+13],d[j+14]))
+   mm.set_instance_custom_data(i,Color(d[j+15]/16.,0,0,0))
+  var instance=MultiMeshInstance3D.new()
+  instance.multimesh=mm
+  instance.material_override=surfaces[id]
+  part.add_child(instance)
+ part.visible=k==0
+
+func update_view(car:Vector3,heading:float,climate:Vector4,braking:float,sunset:float,running:bool):
+ for part in stretches:
+  part.visible=absf(part.position.z-60.-car.z)<128.
+ var nearby=lights.filter(func(l):return absf(l.z-car.z)<60.)
+ nearby.sort_custom(func(a,b):return absf(a.z-car.z)<absf(b.z-car.z))
+ var lamps=PackedVector4Array(nearby)
+ lamps.resize(9)
+ var cover=1. if region(-car.z)=="Тоннель Северный" else 0.
+ var wind=.25+climate.z
+ var params={"lights":lamps,"car":Vector4(car.x,car.z,sin(heading),-cos(heading)),"rotation":Basis(Vector3.UP,heading),"night":Vector4(cover,0,.5,0),"winter":Vector4(wind,climate.z,climate.x*wind,1.-clampf(climate.y*.96,0,1)),"clock":climate.x,"flurry":climate.y,"storm":climate.z,"highBeam":climate.w,"head":1. if running else .38,"brake":braking,"sunset":sunset*.87}
+ for mat in materials:
+  for key in params:mat.set_shader_parameter(key,params[key])
 
 # Collapse all material slots to one vertex-coloured surface per model.
 func bake(id: String, meta: Array):
@@ -87,30 +190,6 @@ func bake(id: String, meta: Array):
  meshes[id]=st.commit()
  scene.free()
 
-func surface(parent:Node3D, start:int):
- var st=SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var edges=[-85.,-18.,-8.,-6.,0.,6.,8.,18.,85.]
- for i in range(31):
-  var s=start+i*2
-  var a=sample(s)
-  for x in edges:
-   st.set_normal(Vector3.UP)
-   st.set_uv(Vector2(x,s))
-   st.set_uv2(Vector2(a.y,a.z))
-   var height=0.
-   if (s>=720 and s<=840) or (s>=1080 and s<=1320):
-    height=-minf(3.,maxf(0.,(absf(x)-6.)*.6))
-   st.add_vertex(Vector3(a.x+x,height,-s))
-  if i:
-   for j in range(8):
-    var v=(i-1)*9+j
-    for n in [0,1,9,1,10,9]:st.add_index(v+n)
- var mesh=MeshInstance3D.new()
- mesh.mesh=st.commit()
- mesh.material_override=road
- parent.add_child(mesh)
-
 func prop(parent: Node3D, id:String, s:float, offset:float, scale_factor=1., angle=0.):
  var item=MeshInstance3D.new()
  item.mesh=meshes[id]
@@ -142,133 +221,3 @@ func flare(parent:Node3D,p:Vector3,diameter:float,mat:Material):
  quad.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  return quad
 
-func lantern(chunk:Node3D,s:float,side:float,h:float):
- var a=sample(s)
- var x=a.x+side*(a.y+1.5)
- box(chunk,Vector3(x,h*.5,-s),Vector3(.147,h,.147),iron)
- box(chunk,Vector3(x-side*1.08,h,-s),Vector3(2.27,.105,.105),iron)
- var tip=Vector3(x-side*2.12,h-.136,-s)
- box(chunk,tip,Vector3(.66,.18,.36),amber)
- flare(chunk,tip,8.,glow)
- lights.append(Vector4(tip.x,tip.z,1.,1.))
-
-func decorate(chunk:Node3D,k:int):
- var s=k*60
- var kind=areas[int(k/2.)][0]
- var bridge=kind in ["gorge","bridge"]
- var city=kind in ["town","rest","stop","tunnel"]
- if !bridge:
-  if city or k%2==0:
-   lantern(chunk,s+7,-1.,6.6)
-   lantern(chunk,s+37,1.,6.6)
-  if city:
-   if kind=="stop" and k%2==0:
-    prop(chunk,"gas_station",s+31,-18,.88,PI/2)
-   elif kind=="town":
-    prop(chunk,"panel_5floor" if k%2==0 else "brick_3floor",s+28,-25,.95,PI*.5)
-    prop(chunk,"wood_fence",s+10,-10,1.,PI*.5)
-   elif k==0:
-    prop(chunk,"cafe_roadside",s+44,-16,.82,PI*.5)
-    prop(chunk,"bus_stop",s+20,-9,.92,PI*.5)
-    prop(chunk,"sedan_90s",s+31,-8,1.,-.14)
-   elif kind!="tunnel":
-    prop(chunk,"village_wood" if k%2==0 else "garage_box",s+34,-17,.95,PI*.5)
-    prop(chunk,"kiosk",s+15,-11,.97,PI*.5)
-  if kind!="tunnel":
-   for i in (34 if city else 70):
-    var at=s+rng.randf_range(0,60)
-    var flank=-1 if i%2==0 else 1
-    var off=flank*rng.randf_range(11 if !city else 19,46)
-    var id=["pine_snow_1","pine_snow_2","pine_snow_1","birch_dead_snow"][rng.randi_range(0,3)]
-    if i%5<4:id="fir"
-    var factor=rng.randf_range(.62,1.42)
-    if flank>0 and off<20:factor*=.54
-    if city and flank<0 and abs(at-s-30)<17:continue
-    prop(chunk,id,at,off,factor,rng.randf_range(-PI,PI))
-   for i in 24:
-    var at=s+rng.randf_range(0,60)
-    var off=(1 if i%2 else -1)*(sample(at).y+rng.randf_range(2.6,5.7))
-    prop(chunk,"bush_snow" if i%3 else "rock_snow",at,off,rng.randf_range(.4,1.28),rng.randf()*TAU)
-   if !city or k==0:
-    for j in range(0,60,30):
-     var a=s+j
-     prop(chunk,"power_pole",a,-10)
-     for wire in [-.79,.79]:
-      var prev=Vector3(sample(a).x-10+wire,7.5,-a)
-      for m in range(1,7):
-       var at=a+m*5
-       var v=Vector3(lerpf(sample(a).x,sample(a+30).x,m/6.)-10+wire,7.5-.8*sin(m*PI/6.),-at)
-       var cable=box(chunk,(prev+v)*.5,Vector3(.052,.052,prev.distance_to(v)),iron)
-       cable.look_at(v)
-       prev=v
- if bridge or kind=="tunnel":
-  var x=sample(s+30).x
-  for side in [-1,1]:
-   var off=x+side*6.2
-   if kind=="tunnel":
-    box(chunk,Vector3(off,1.25,-s-30),Vector3(.44,2.5,60),iron)
-   for i in range(0,60,5):
-    box(chunk,Vector3(off,.58,-s-i),Vector3(.16,1.16,.16),iron)
-    if kind=="tunnel" and i%15==0:
-     box(chunk,Vector3(off,2.7,-s-i),Vector3(.55,.4,.55),amber)
-     flare(chunk,Vector3(off,2.74,-s-i),4.,glow)
-   box(chunk,Vector3(off,.94,-s-30),Vector3(.19,.21,60),iron)
-  if bridge:lantern(chunk,s+27,-1.,6.)
- if !city and !bridge:
-  for dx in [-1,1]:
-   for j in [0,20,40]:
-    var a=s+j
-    var off=sample(a).x+dx*(sample(a).y+.72)
-    box(chunk,Vector3(off,.43,-a),Vector3(.17,.86,.17),iron)
-    box(chunk,Vector3(off,.81,-a),Vector3(.19,.12,.19),amber)
- if k==1 or k==33:
-  var at=94 if k==1 else 2032
-  var x=sample(at).x
-  for side in [-1,1]:box(chunk,Vector3(x+side*6,2.8,-at),Vector3(.21,5.6,.21),iron)
-  box(chunk,Vector3(x,5.6,-at),Vector3(12.35,1.35,.2),iron)
-  var sign=Label3D.new()
-  sign.text="НЕВСК     ↑    2 км" if k==1 else "Ф И Н И Ш"
-  sign.font=load("res://art/cyrillic.ttf")
-  sign.pixel_size=.027
-  sign.font_size=33
-  sign.modulate=Color("ffda91")
-  sign.position=Vector3(x,5.64,-at+.12)
-  chunk.add_child(sign)
-
-func update_view(car:Vector3,heading:float,climate:Vector4,braking:float):
- var start=clampi(int(-car.z/60.),0,35)
- for i in stretches.size():stretches[i].visible=abs(start-i)<=1 or i==start+2
- var near=PackedVector4Array()
- for light in lights:
-  if abs(light.y-car.z)<64.:near.append(light)
- near.resize(6)
- for mat in [road,world]:
-  mat.set_shader_parameter("driver",Vector4(car.x,car.z,sin(heading),-cos(heading)))
-  mat.set_shader_parameter("climate",climate)
-  mat.set_shader_parameter("lamps",near)
-  mat.set_shader_parameter("brake",braking)
-
-func build_fir():
- var st=SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var snow=Color(.26,.37,.54,1)
- var needles=Color(.021,.069,.108,1)
- for level in 6:
-  var y=.82+level*1.18
-  var radius=2.31-level*.31
-  for i in 11:
-   var a=i*TAU/11.+level
-   var b=(i+1)*TAU/11.+level
-   var l=Vector3(cos(a)*radius,y+.19*sin(31.*a),sin(a)*radius)
-   var r=Vector3(cos(b)*radius,y+.19*sin(31.*b),sin(b)*radius)
-   var peak=Vector3(0,y+2.97-level*.12,0)
-   var l2=l.lerp(peak,.12+.078*sin(a*21.))
-   var r2=r.lerp(peak,.12+.078*sin(b*21.))
-   for v in [l,r,l2,r,r2,l2]:
-    st.set_color(needles)
-    st.add_vertex(v)
-   for v in [l2,r2,peak]:
-    st.set_color(snow.darkened(.23*(.5+.5*sin(a*7.))))
-    st.add_vertex(v)
- st.generate_normals()
- meshes.fir=st.commit()

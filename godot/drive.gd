@@ -8,7 +8,11 @@ var cam=Camera3D.new()
 var audio=preload("res://motor.gd").new()
 var ui=preload("res://hud.gd").new()
 var s=Road.START
-var offset=2.38
+var offset=-14.6
+var departing=true
+var engine_on=false
+var night_mode=false
+var sunset=.76
 var speed=0.
 var steer=0.
 var sideways=0.
@@ -35,7 +39,7 @@ var testing=false
 var test_time=0.
 var config=ConfigFile.new()
 var last_part=""
-var caption=3.
+
 
 func _ready():
  var args=OS.get_cmdline_user_args()
@@ -49,7 +53,9 @@ func _ready():
  add_child(car)
  car.build(road)
  add_child(cam)
- cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+ cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+ cam.fov=20.
+ cam.keep_aspect=Camera3D.KEEP_HEIGHT
  cam.current=true
  cam.far=240
  var env=Environment.new()
@@ -89,7 +95,10 @@ func _ready():
 
 func restart():
  s=Road.START
- offset=2.38
+ offset=-14.6
+ departing=true
+ engine_on=false
+ night_mode=false
  speed=0.
  sideways=0.
  steer=0.
@@ -100,7 +109,6 @@ func restart():
  paused=false
  finished=false
  flash=0.
- caption=4.
  car.prints.clear()
  for i in traffic.size():
   traffic[i][1]=120.+i*218
@@ -119,10 +127,18 @@ func _input(event):
  if !event.is_pressed():return
  var key=event.keycode if event is InputEventKey else 0
  var pad=event.button_index if event is InputEventJoypadButton else -1
- if key==KEY_R or pad==JOY_BUTTON_Y:
+ if event is InputEventKey and event.physical_keycode>=KEY_A and event.physical_keycode<=KEY_Z:key=event.physical_keycode
+ if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+  var pos=event.position
+  if Rect2(ui.size.x*.5-62,58,124,26).has_point(pos) and !engine_on:key=KEY_I
+  for j in 3:
+   if Rect2(ui.size.x-90+j*25,17,22,22).has_point(pos):key=[KEY_C,KEY_F11,KEY_ESCAPE][j]
+ if key==KEY_I and !paused and !finished and abs(speed)<.1:engine_on=!engine_on
+ elif key==KEY_N:night_mode=!night_mode
+ elif key==KEY_R or pad==JOY_BUTTON_Y:
   if finished:restart()
   elif !paused:
-   offset=2.38;speed=0.;sideways=0.;steer=0.;car.prints.clear()
+   departing=false;offset=2.38;speed=0.;sideways=0.;steer=0.;car.prints.clear()
  elif key in [KEY_ESCAPE,KEY_P] or pad==JOY_BUTTON_START:
   if !finished:paused=!paused
  elif key==KEY_L or pad==JOY_BUTTON_X:car.high=!car.high
@@ -138,7 +154,7 @@ func _input(event):
  elif (key==KEY_Q or pad==JOY_BUTTON_BACK) and (paused or finished):get_tree().quit()
 
 func pedal(a,b):
- return 1. if Input.is_key_pressed(a) or Input.is_key_pressed(b) else 0.
+ return 1. if Input.is_physical_key_pressed(a) or Input.is_key_pressed(a) or Input.is_key_pressed(b) else 0.
 
 func _physics_process(dt):
  if paused or finished or trial:return
@@ -170,13 +186,12 @@ func _physics_process(dt):
 func simulate(dt,turn,throttle,stop,hand):
  clock+=dt
  flash=maxf(0,flash-dt)
- caption=maxf(0,caption-dt)
- if throttle>.05 or stop>.05:started=true
+ if throttle>.02 or stop>.02:started=true;engine_on=true
  if started:run_time+=dt
  var section=road.sample(s)
  var theta=road.tangent(s)
  var half=section.y*cos(theta)
- flank=abs(offset)>half-.18
+ flank=!departing and abs(offset)>half-.18
  var ice=section.z
  var grip=(1.-.4*ice)*(1.-.19*storm)*(.62 if flank else 1.)
  steer=move_toward(steer,turn,dt*(6.8 if abs(turn)<abs(steer) else 3.85))
@@ -194,14 +209,20 @@ func simulate(dt,turn,throttle,stop,hand):
  var pull=clampf(-curve*speed*v*.11,-5.4,5.4)
  slip=hand and v>4.
  var target=steer*sign(speed)*minf(v*.76,9.+v*.087)+pull
+ if departing:
+  var path=-14.6+17.*smoothstep(48.,93.,s)
+  var slope=17.*(smoothstep(48.,93.,s+.5)-smoothstep(48.,93.,s-.5))
+  target+=clampf((path-offset)*2.5,-v*.5,v*.5)+speed*slope
+  if s>93. or offset>1.85:departing=false
  if slip:target*=1.4
  sideways=lerpf(sideways,target,1.-exp(-dt*grip*(2.6 if slip else 9.5)))
  offset+=sideways*dt
  s=clampf(s+speed*cos(theta)*dt,8.,Road.END)
  if s<=8.:speed=maxf(speed,0.)
  var bound=half+(.31 if road.areas[int(s/120)][0] in ["gorge","bridge","tunnel"] else 1.95)
- if abs(offset)>bound:
-  offset=sign(offset)*bound
+ var left=-19. if departing else -bound
+ if offset<left or offset>bound:
+  offset=clampf(offset,left,bound)
   if abs(sideways)>1.8 and flash<=0.:
    flash=.31;speed*=.69;bumps+=1
   sideways=-sideways*.26
@@ -222,11 +243,10 @@ func simulate(dt,turn,throttle,stop,hand):
 func display(dt):
  var theta=road.tangent(s)
  var heading=theta+clampf(atan2(sideways,maxf(5.,abs(speed))),-.5,.5)*sign(speed)+steer*(.28 if slip else .057)
+ if departing:heading=lerpf(.38,heading,smoothstep(50.,59.,s))
  car.position=Vector3(road.sample(s).x+offset/cos(theta),0,-s)
  car.rotation.y=-heading
- var name_now=road.region(s)
- if name_now!=last_part:
-  last_part=name_now;caption=3.
+ last_part=road.region(s)
  var gust=.74+.17*sin(clock*.58)+.09*sin(clock*1.33)
  var front=smoothstep(.19,.89,sin((s-420.)*.006))
  var density=[front*gust,0.,0.,gust,0.][weather]
@@ -234,10 +254,14 @@ func display(dt):
  haze=lerpf(haze,[.23+.72*storm,.06,.33,.93,.92][weather],minf(1.,dt*2.4))
  flakes=lerpf(flakes,[.54+.46*storm,0.,.59,1.,.045][weather],minf(1.,dt*2.4))
  var climate=Vector4(clock,haze,storm,float(car.high))
- road.update_view(car.position,heading,climate,float(brake))
+ sunset=0. if night_mode else .76*pow(1.-smoothstep(.04,1.,minf(run_time/90.,1.)),1.15)
+ road.update_view(car.position,heading,climate,float(brake),sunset,engine_on)
  ui.wind+=dt*(12.+storm*92.+speed*.89)
  ui.fall_offset+=dt*(33.+storm*28.+speed*.62)
  car.update_car(dt,speed,steer,brake,flank,slip,climate)
+ var far=Vector4(5000,5000,0,-1)
+ var cars=PackedVector4Array([far,far,far])
+ var count=0
  for t in traffic:
   var other=t[0]
   other.visible=abs(t[1]-s)<57
@@ -245,28 +269,36 @@ func display(dt):
    var a=road.tangent(t[1])
    other.position=Vector3(road.sample(t[1]).x+t[2]*2.35/cos(a),0,-t[1])
    other.rotation.y=-a+(PI if t[2]<0 else 0.)
- var forward=clampf(3.7+speed*.135,1.,10.)
- var look=car.position+Vector3(sin(theta)*forward,0,-cos(theta)*forward)
- cam.size=(42. if camera_mode==0 else 29.)+minf(10.,abs(speed)*.27)
- cam.keep_aspect=Camera3D.KEEP_WIDTH
- cam.size*=maxf(1.,get_viewport().get_visible_rect().size.aspect()/1.85)
- cam.position=look+Vector3(42,57,52)
- cam.look_at(look)
+   if count<3:
+    cars[count]=Vector4(other.position.x,other.position.z,sin(a)*t[2],-cos(a)*t[2])
+    count+=1
+ road.road.set_shader_parameter("traffic",cars)
+ road.road.set_shader_parameter("reverseLight",1. if speed<-.1 else 0.)
+ var mt=clampf(absf(speed)/20.,0.,1.)
+ var fast=smoothstep(26.,61.,absf(speed))
+ var aspect=get_viewport().get_visible_rect().size.aspect()
+ var dist=(46.8+18.*mt)*clampf(1.47/aspect,1.,1.73)+12.*fast
+ var lead=Vector2(-.55,-3.3)+Vector2(clampf(speed*sin(heading)*.43,-8,8),clampf(-speed*cos(heading)*.43,-8,8))
+ lead=lead.limit_length(dist*.176*minf(1.,aspect*1.12))
+ var elev=.631+mt*.081
+ var target=car.position+Vector3(lead.x,0,lead.y)
+ cam.position=target+Vector3(sin(.754)*cos(elev),sin(elev),cos(.754)*cos(elev))*dist*1.543*(1. if camera_mode==0 else .69)
+ cam.look_at(target)
  ui.queue_redraw()
 
 func _process(dt):
  if !paused and !finished and !trial:display(minf(dt,.08))
  else:ui.queue_redraw()
- if !testing and !trial:audio.sound(dt,speed,gas,float(slip),storm,!paused and !finished)
+ if !testing and !trial:audio.sound(dt,speed,gas,float(slip),storm,engine_on and !paused and !finished)
 
 func shots():
- for station in [32.,157.,887.,1830.]:
+ for station in [50.,85.,155.,1830.,1010.,710.,880.]:
   s=station
-  if station>32.:started=true;speed=26.;car.high=true
-  weather=3 if s==157 else 2
-  s-=20. if started else 0.
-  for i in 25:
-   if started:s+=.8
+  if s>50.:
+   engine_on=true;started=true;departing=false;speed=20.;offset=2.525
+  run_time=4. if s==85. else (94. if s>85. else 0.)
+  weather=2
+  for i in 12:
    clock+=.05
    display(.05)
   await RenderingServer.frame_post_draw
