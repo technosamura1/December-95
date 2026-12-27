@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');
   const tap=sel=>page.locator(sel).tap();
   const ledger=()=>page.evaluate(()=>JSON.parse(localStorage['d95-career28']));
   const money=async()=> (await ledger()).cash;
-  const ready=async()=>page.waitForFunction(()=>window.__D95_DEBUG__?.getHighway()&&window.__D95_W140_STATUS__?.ready);
+  const ready=async()=>page.waitForFunction(()=>window.__D95_DEBUG__?.getHighway()&&window.__D95_E34_STATUS__?.glbActive);
   const swap=async()=>{
     await Promise.all([page.waitForEvent('load'),tap('#modeSwap')]);
     await ready();

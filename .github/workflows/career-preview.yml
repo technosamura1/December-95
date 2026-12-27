@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node --test scripts/road-physics.test.mjs && node scripts/build-pages.mjs
+      - run: node --test src/game/career.test.ts scripts/road-physics.test.mjs && node scripts/build-pages.mjs
       - name: Check the built game on touch and desktop layouts
         run: |
           npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
