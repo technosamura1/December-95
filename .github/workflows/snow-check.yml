@@ -1,0 +1,36 @@
+name: Check snow shoulder
+on:
+  push:
+    branches: [snow-shoulder]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        smoke: [steering,impact]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm test
+      - run: node scripts/build-pages.mjs
+      - name: Run Chrome on the built game
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          mkdir -p preview screenshots
+          mv dist preview/December-95
+          python3 -m http.server 8722 --bind 127.0.0.1 --directory preview > "$RUNNER_TEMP/server.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/${{ matrix.smoke }}-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.smoke }}-views
+          path: screenshots
+          retention-days: 2
