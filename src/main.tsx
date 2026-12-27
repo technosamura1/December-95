@@ -1,3 +1,4 @@
+import { NightRace } from './game/nightRace.ts';
 import { installW140 } from './game/w140.ts';
 import { installHandlingUpgrade } from './game/handlingUpgrade.ts';
 import { installTuningCatalog } from './game/tuningCatalog.ts';
@@ -38,6 +39,7 @@ import {
 
 // Install upgraded vehicle handling, winter ABS, drift stabilization, NFSU2 tuning catalog,
 // real E34 GLB loader, contour-fitted 3D body kit/wheels builder, live E34 effects, Poly Haven stock PBR textures + Soviet 90s traffic GLBs, visual atmosphere & garage bay, and destructibility physics
+Object.assign(window, { __D95_NIGHT_RACE__: NightRace });
 installHandlingUpgrade();
 installTuningCatalog();
 installE34AssetLoader();

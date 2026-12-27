@@ -430,3 +430,103 @@ test('changing a fork after visiting a town updates signs, sites and the secret 
     assert.ok([10,11,12].some(i=>path.district(i).route.find===city));
   }
 });
+import {NightRace, OFFER_SECONDS} from '../src/game/nightRace.ts';
+
+function nightDrive(side=-1,seed=95,speed=24){
+  const road=northernRoad(seed),q=new NightRace();
+  road.commitFork(5,side);
+  let s=865;
+  const player={speed,vz:-speed,fuel:8,disabled:false,crash:null,ignitionOff:false};
+  const tick=(others=[],rail=null,chase=false)=>{
+    player.x=road.lane(s,1);
+    player.vz=-player.speed/road.stretch(s);
+    q.step(road,road.district(Math.floor(s/120)),player,s,1/120,others,rail,chase);
+    const prev=s;
+    s-=player.vz/120;
+    q.checkFinish(prev,s);
+    assert.ok([q.speed,q.s,q.lane].every(Number.isFinite));
+  };
+  return {road,q,player,tick,pos:()=>s};
+}
+
+test('night challenge requires a real pass and a rear signal on the chosen route',()=>{
+  for(const side of [1,-1])for(const speed of [12,25,48,62]){
+    const {q,road,tick,pos}=nightDrive(side,95,speed);
+    tick();
+    assert.equal(q.phase,'passing');
+    assert.ok(q.s<pos()-40);
+    assert.equal(q.accept(),false);
+    let blink=false;
+    for(let i=0;i<1100 && q.phase!=='offer';i++){
+      if(q.flashing && q.phase==='signal' && q.s>pos())blink=true;
+      tick();
+    }
+    assert.ok(blink);
+    assert.equal(q.phase,'offer');
+    assert.ok(q.s>pos());
+    assert.equal(q.city,side===1?'Рудный':'Ладожск');
+    assert.equal(road.district(q.finish/120).label,q.city);
+    assert.ok(q.accept());
+    assert.equal(q.accept(),false);
+  }
+});
+
+test('ignoring the button expires once without penalty or repeated calls',()=>{
+  const {q,tick}=nightDrive();
+  for(let i=0;i<1200&&q.phase!=='offer';i++)tick();
+  assert.equal(q.phase,'offer');
+  for(let i=0;i<=120*OFFER_SECONDS;i++)tick();
+  assert.equal(q.phase,'leaving');
+  assert.equal(q.accept(),false);
+  for(let i=0;i<3600;i++)tick();
+  assert.equal(q.phase,'idle');
+  assert.equal(q.result,'');
+});
+
+test('real city finishes work for either winner, including close crossings',()=>{
+  for(const speed of [18,55]){
+    const {q,tick,player}=nightDrive();
+    for(let i=0;i<1200&&q.phase!=='offer';i++)tick();
+    assert.ok(q.accept());
+    player.speed=speed;
+    for(let i=0;i<12000&&!q.result;i++)tick();
+    assert.equal(q.result,speed===55?'Победа':'Соперник финишировал первым');
+  }
+  const q=new NightRace();
+  Object.assign(q,{phase:'race',finish:100,previous:99.9,s:100.04});
+  q.checkFinish(99.5,100.1);
+  assert.equal(q.result,'Соперник финишировал первым');
+});
+
+test('traffic, a closed crossing, recovery, breakdown and police are respected',()=>{
+  const {q,tick,player,pos}=nightDrive();
+  const obstacle={s:890,dir:-1,speed:14,hit:{x:0}};
+  tick([obstacle]);tick([],null,true);
+  assert.equal(q.phase,'idle');
+  player.ignitionOff=true;tick();
+  assert.equal(q.phase,'idle');
+  player.ignitionOff=false;
+  for(let i=0;i<1200&&q.phase!=='offer';i++)tick();
+  assert.ok(q.accept());
+  const rail={station:q.s+16,avoid:true,blocked:true};
+  for(let i=0;i<180;i++)tick([],rail);
+  assert.ok(q.s<=rail.station-9+.001);
+  tick([{s:pos()+10,active:true,hit:{x:1000}}]);
+  player.disabled=true;tick();
+  assert.equal(q.phase,'leaving');
+  q.reset();
+  assert.equal(q.phase,'idle');
+  assert.equal(q.result,'');
+});
+
+test('rival clears the oncoming lane after signalling and can pass the player again',()=>{
+  const {q,tick,pos,player}=nightDrive();
+  for(let i=0;i<1200&&q.phase!=='offer';i++)tick();
+  assert.ok(q.accept());
+  for(let i=0;i<155;i++)tick([{dir:-1,s:q.s+119-i*.34,speed:14,hit:{x:0}}]);
+  assert.equal(q.lane,1);
+  q.s=pos()-32;
+  player.speed=19;
+  for(let i=0;i<150;i++)tick();
+  assert.equal(q.lane,-1);
+});
