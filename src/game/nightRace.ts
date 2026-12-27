@@ -31,6 +31,7 @@ export class NightRace {
   private targetLane=-1;
   private think=0;
   private target=0;
+  private launchSpeed=0;
   private change(phase:Phase) {
     this.phase=phase;
     this.elapsed=0;
@@ -50,6 +51,7 @@ export class NightRace {
   }
   accept() {
     if(this.phase!=='offer')return false;
+    this.launchSpeed=this.speed;
     this.change('race');
     return true;
   }
@@ -100,7 +102,7 @@ export class NightRace {
         gap>38 || x>this.finish-400 || gap< -64 || (this.phase!=='passing' && gap< -3)){
       this.depart();
     }else if(this.phase==='passing'){
-      if(gap>=7)this.change('signal');
+      if(gap>=5.8)this.change('signal');
       else if(this.elapsed>9)this.depart();
     }else if(this.phase==='signal' && this.elapsed>=.68)this.change('offer');
     else if(this.phase==='offer' && this.elapsed>=OFFER_SECONDS)this.depart();
@@ -108,10 +110,11 @@ export class NightRace {
     // Re-evaluate the road and traffic at 10 Hz, independent of the physics tick.
     if((this.think-=dt)<=0){
       this.think=.1;
-      let target=p.speed+clamp((12-gap)*1.5,-8,15);
+      let target=p.speed+clamp((8-gap)*1.5,-8,15);
       if(this.phase==='race'){
         const curve=Math.abs(path.slope(this.s+25)-path.slope(this.s+3));
-        target=this.pace-clamp(curve*17,0,15);
+        // A rolling start. Hold pace briefly before accelerating, then race independently.
+        target=this.elapsed<1.15?this.launchSpeed:this.pace-clamp(curve*17,0,15);
       }else if(this.phase==='leaving')target=Math.max(this.pace,p.speed+6);
       let incoming=Infinity, ahead=Infinity, leader=0;
       let rightClear=true, leftClear=true;
@@ -132,11 +135,11 @@ export class NightRace {
         if(p.x<path.center(x))leftClear=false;
         else rightClear=false;
       }
-      if(incoming<100 && rightClear)this.targetLane=1;
+      if(incoming<100 && rightClear && (gap>10 || gap< -10))this.targetLane=1;
       else if(ahead<Math.max(39,this.speed*1.7) && leftClear && incoming>155)this.targetLane=-1;
-      else if((this.phase==='race'||this.phase==='leaving') && ahead>75 && rightClear)this.targetLane=1;
+      else if((this.phase==='race'||this.phase==='leaving') && Math.abs(gap)>19 && ahead>75 && rightClear)this.targetLane=1;
       if(this.targetLane>0)target=Math.min(target,Math.sqrt(Math.max(0,leader*leader+22*(ahead-10))));
-      if(gap<0 && (p.x-path.center(x))*this.targetLane>0)
+      if(gap< -4 && (p.x-path.center(x))*this.targetLane>0)
         target=Math.min(target,Math.max(0,p.speed+(-gap-9)*.95));
       this.target=clamp(target,0,82);
     }

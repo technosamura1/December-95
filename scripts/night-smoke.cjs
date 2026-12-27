@@ -17,6 +17,8 @@ const assert=require('node:assert/strict');
   await page.evaluate(()=>{
     const d=window.__D95_DEBUG__,road=d.getHighway(),p=road.path,c=d.car,q=road.nightRace;
     p.commitFork(5,-1);
+    // The test jumps from the spawn point to the open road within the same frame.
+    document.getElementById('notice').hidden=true;
     road.dps.coolUntil=road.kdm.nextSpawn=road.hazard.nextSpawn=1e6;
     road.drivers[0].s=1350;road.drivers[1].s=550;
     const set=(s,v)=>{
@@ -41,7 +43,16 @@ const assert=require('node:assert/strict');
   await page.setViewportSize({width:820,height:390});
   await tap('#go');await page.waitForSelector('#raceStart',{state:'visible'});
   await snap('wide');
-  await tap('#raceStart');
+  // One finger on the road, another accepting the invitation.
+  const touch=await page.context().newCDPSession(page);
+  const pos=await page.locator('#raceStart').boundingBox();
+  const finger={id:1,x:345,y:289};
+  const move=(type,touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await move('touchStart',[finger]);
+  finger.y-=72;
+  await move('touchMove',[finger]);
+  await move('touchStart',[finger,{id:2,x:pos.x+pos.width/2,y:pos.y+pos.height/2}]);
+  await move('touchEnd',[]);
   assert.equal(await phase(),'race');
   await snap('race');
   assert.equal(await page.evaluate(()=>window.finishTest()),'Победа');
