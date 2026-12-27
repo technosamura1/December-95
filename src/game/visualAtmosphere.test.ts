@@ -7,7 +7,7 @@ import {
   HIGHWAY_SIGN_SPECS,
   computeRoadAtmosphere,
   pickHighwaySignForChunk,
-} from './visualAtmosphere';
+} from './visualAtmosphere.ts';
 
 test('DECEMBER 95 Visual Atmosphere & Garage Bay Spec', async (t) => {
   await t.test('keeps all garage service bay props outside the turntable camera clear radius', () => {

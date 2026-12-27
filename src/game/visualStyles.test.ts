@@ -12,7 +12,7 @@ import {
   normalizeCameraMode,
   computeRenderTargetSize,
   computePixelShaderParams,
-} from './visualStyles';
+} from './visualStyles.ts';
 
 test('visual style is strictly locked to pixel art only', () => {
   assert.deepEqual(ALLOWED_STYLE_IDS, ['pixel']);

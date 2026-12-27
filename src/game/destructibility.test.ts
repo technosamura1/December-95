@@ -16,7 +16,7 @@ import {
   VAZ2109_GLB_TRANSFORM,
   type CarDamageState,
   type DestructiblePropBody,
-} from './destructibility';
+} from './destructibility.ts';
 
 test('glbLocalToCarSpace and carSpaceToGlbLocal round-trip accurately', () => {
   const src: [number, number, number] = [-1.85, 0.72, 0.64];
