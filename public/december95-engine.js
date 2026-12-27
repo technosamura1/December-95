@@ -6370,7 +6370,9 @@ function winterDetails(M,root){
    pRoot.add(pFb);
    const pGlb=attachTrafficGlb(pRoot,pFb,pKey,paint);
    if(dead){
-    const dDmg={front:lift>0?.42:.26,rear:.24,left:.22,right:.2,glass:lift>0?.65:.35,overall:.45,lampKill:[1,1,1,1]};
+    const dDmg=window.__D95_DESTRUCT__.createTrafficDamageState();
+    Object.assign(dDmg,{front:lift>0?.42:.26,rear:.24,left:.22,right:.2,glassCrack:lift>0?.65:.35,wear:.45});
+    dDmg.lamps.fill(1);
     if(pGlb.mounted)d95DeformTrafficModel({glbState:pGlb,procMesh:pFb},dDmg);
     else pGlb.pendingDamage=dDmg;
    }
@@ -8230,7 +8232,7 @@ function buildTriangle(){
 }
 function roadDriver(path,index){
  const group=new Re,dir=index===1?1:-1;
- const models=[0,1,2,3].map(sovietVehicle);for(const item of models)group.add(item.root);
+ const models=[0,1,2,3].map(model=>sovietVehicle(model));for(const item of models)group.add(item.root);
  me.add(group);
  const obj={dir,stop:0,speed:12+2*index,s:[126+path.random(536)*52,1670+path.random(537)*102][index],mesh:group,damage:null,smokeAcc:0};
  obj.hit={driver:obj};

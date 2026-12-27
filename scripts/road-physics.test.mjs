@@ -543,7 +543,7 @@ test('short taps trim a line and sustained lock changes lanes without spinning o
   for(const vehicle of [0,1]){
     for(const direction of [-1,1]){
       function steer(frames){
-        const {car,step}=drive({vehicle},.62);
+        const {car,step}=drive(tuning.normalizeTuneState({vehicle}),.62);
         Object.assign(car,{vz:-110/3.6,gas:1,roadAssist:true});
         step(frames,{turn:direction,gas:1});
         step(192,{gas:1});
@@ -562,7 +562,7 @@ test('short taps trim a line and sustained lock changes lanes without spinning o
 test('steering helps through a forest S-bend with digital inputs at 150 ms intervals',()=>{
   const path=northernRoad(1995), start=12*120;
   for(const vehicle of [0,1]){
-    const {car}=drive({vehicle});
+    const {car}=drive(tuning.normalizeTuneState({vehicle}));
     car.reset(path.center(start),-start,0);
     car.vz=-110/3.6;
     car.gas=.82;
@@ -592,7 +592,7 @@ test('braking retains steering and a fork never pulls the car towards a preselec
     const trajectories=[];
     for(const roadSlope of [-.3,.3]){
       clock.value=0; // Keep the ABS pulse in phase for the comparison.
-      const {car,step}=drive({vehicle},.58);
+      const {car,step}=drive(tuning.normalizeTuneState({vehicle}),.58);
       Object.assign(car,{vz:-28,roadSlope,curveAhead:roadSlope,roadAssist:false});
       step(44,{turn:-1,brake:1});
       step(72,{brake:1});

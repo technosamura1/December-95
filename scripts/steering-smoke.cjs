@@ -14,7 +14,9 @@ const assert = require('node:assert/strict');
     await tap('#pause');
     if(await page.locator('body.one-finger').count()){await tap('#graphics');await tap('#oneFinger');await tap('#back')}
     await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
-    await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers[0].models[0].glbState?.mounted);
+    await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers.every(
+      driver=>driver.models.every(model=>model.glbState?.mounted)
+    ),null,{timeout:45000});
     const client=await page.context().newCDPSession(page);
     const point=async(code,id)=>{
       const r=await page.locator('#touch [data-code='+code+']').boundingBox();
