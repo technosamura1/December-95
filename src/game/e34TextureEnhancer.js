@@ -1,4 +1,4 @@
-import { parseGlb } from './glbParser.js?v=b22efccb0532';
+import { parseGlb } from './glbParser.js?v=5c73fe32975a';
 export function classifyE34PartRole(nodeName, materialName) {
     if (materialName === 'body-interior' || /^e34-body-[0-3]$/.test(nodeName)) return 'interior';
     if (materialName === 'body-paint-correction') return 'bodyCorrection';

@@ -1,21 +1,31 @@
-import { Career, rub, FUEL_PRICE } from './game/career.js?v=b22efccb0532';
-import { NightRace } from './game/nightRace.js?v=b22efccb0532';
-import { installW140 } from './game/w140.js?v=b22efccb0532';
-import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=b22efccb0532';
-import { installTuningCatalog } from './game/tuningCatalog.js?v=b22efccb0532';
-import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=b22efccb0532';
-import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=b22efccb0532';
-import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=b22efccb0532';
-import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=b22efccb0532';
-import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=b22efccb0532';
-import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=b22efccb0532';
-import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=b22efccb0532';
+import { createRoad } from './game/road.js?v=5c73fe32975a';
+import { buildRoadMesh } from './game/roadMesh.js?v=5c73fe32975a';
+import { createWinterFronts } from './game/winter.js?v=5c73fe32975a';
+import { createRingUpdates } from './game/ringUpdates.js?v=5c73fe32975a';
+import { Career, rub, FUEL_PRICE } from './game/career.js?v=5c73fe32975a';
+import { NightRace } from './game/nightRace.js?v=5c73fe32975a';
+import { installW140 } from './game/w140.js?v=5c73fe32975a';
+import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=5c73fe32975a';
+import { installTuningCatalog } from './game/tuningCatalog.js?v=5c73fe32975a';
+import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=5c73fe32975a';
+import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=5c73fe32975a';
+import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=5c73fe32975a';
+import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=5c73fe32975a';
+import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=5c73fe32975a';
+import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=5c73fe32975a';
+import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=5c73fe32975a';
 let store;
 try {
     store = window.localStorage;
 } catch  {}
 const career = new Career(store);
 Object.assign(window, {
+    __D95_RUNTIME__: {
+        createRoad,
+        buildRoadMesh,
+        createWinterFronts,
+        createRingUpdates
+    },
     __D95_NIGHT_RACE__: NightRace,
     __D95_CAREER__: career,
     __D95_MONEY__: {
@@ -60,7 +70,7 @@ window.__D95_DESTRUCT__ = {
     IDENTITY_TRAFFIC_TRANSFORM
 };
 const script = document.createElement('script');
-script.src = './december95-engine.js?v=b22efccb0532';
+script.src = './december95-engine.js?v=5c73fe32975a';
 script.async = false;
 const savedCar = career.garageValue('activeVehicle');
 let savedMercedes = savedCar?.id === 1;
