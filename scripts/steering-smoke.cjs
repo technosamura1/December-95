@@ -11,6 +11,24 @@ const assert = require('node:assert/strict');
     const tap=sel=>page.locator(sel).tap();
     await page.goto('http://127.0.0.1:8722/December-95/');
     await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady,null,{timeout:45000});
+    // Start from the actual parking spot with the default one-finger input.
+    await tap('#startBtn');
+    await page.waitForFunction(()=>!window.__D95_DEBUG__.car.ignitionOff);
+    const startPose=await page.evaluate(()=>{
+      const d=window.__D95_DEBUG__;
+      return {x:d.car.x,z:d.car.z,frame:d.renderer.info.render.frame};
+    });
+    const touch=await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:195,y:480,id:1}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:195,y:340,id:1}]});
+    await page.waitForFunction(start=>{
+      const d=window.__D95_DEBUG__;
+      return Math.hypot(d.car.x-start.x,d.car.z-start.z)>2 && d.renderer.info.render.frame>start.frame+12;
+    },startPose,{timeout:60000});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await touch.detach();
+    assert.deepEqual(errors,[]);
+    console.log('Start from rest and one-finger acceleration passed');
     await tap('#pause');
     await tap('#graphics');
     if(await page.locator('body.one-finger').count())await tap('#oneFinger');

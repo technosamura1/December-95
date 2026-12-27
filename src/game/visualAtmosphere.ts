@@ -315,7 +315,9 @@ export function makeVolumetricConeMaterial(THREE: any, sharedUniforms: any, opts
       clock: sharedUniforms.clock,
       car: sharedUniforms.car,
       flurry: sharedUniforms.flurry,
-      storm: sharedUniforms.storm,
+      // Older engines have no storm uniform. WebGL still needs a valid entry
+      // when the first traffic headlight becomes visible.
+      storm: sharedUniforms.storm ?? { value: 0 },
       night: sharedUniforms.night,
       uConeColor: { value: col },
       uBaseOpacity: { value: opts.opacity },
