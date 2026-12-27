@@ -41,6 +41,7 @@ const assert = require('node:assert/strict');
     await page.keyboard.press('f');await screen(false);
     await page.reload();await ready();
     await tap('#pause');await tap('#graphics');await tap('#settingsTabs [data-tab="gfx"]');await snap('gfx');
+    assert.ok(await page.locator('#settingsTabs button').evaluateAll(tabs=>tabs.every(tab=>tab.scrollWidth<=tab.clientWidth)));
     await tap('#back');await tap('#regionMap');await snap('map');
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
