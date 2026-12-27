@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Уличная репутация · 2.8.2</title>
+<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Атмосфера · 3.2</title>
 <meta name="description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
-<meta property="og:title" content="DECEMBER '95 · Уличная репутация · 2.8.2" />
+<meta property="og:title" content="DECEMBER '95 · Атмосфера · 3.2" />
 <meta property="og:description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
 <meta property="og:type" content="website" />
 
@@ -2616,7 +2616,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #shop #w140Credit{font:14px/1.4 var(--px-font);color:#a4b1cf;padding:12px 2px}
 #shop #w140Credit a{color:#efbf76}
 @media(max-height:490px){#shop #vehiclePicker button{height:30px!important;font-size:12px!important}}
-</style></head>
+</style><style>
+#settings [data-pane="snow"] label[hidden]{display:none!important}
+#settings #weatherMode{max-width:68%}
+</style>
+</head>
 <body>
 <canvas id="view"></canvas><div id="shade"></div>
 <div hidden id="newYear">1 января 1996 года</div><div id="brand"><div id="mode" role="status"></div></div><div id="cruiseBadge" hidden></div>
@@ -2682,7 +2686,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button type="button" role="tab" data-tab="drive" aria-selected="true">Вождение</button>
   <button type="button" role="tab" data-tab="gfx" aria-selected="false">Графика</button>
   <button type="button" role="tab" data-tab="audio" aria-selected="false">Звук</button>
-  <button type="button" role="tab" data-tab="snow" aria-selected="false">Снег</button>
+  <button type="button" role="tab" data-tab="snow" aria-selected="false">Погода</button>
  </nav>
  <div id="settingsBody">
   <div class="tab-pane" data-pane="drive">
@@ -2742,6 +2746,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   <div class="tab-pane" data-pane="snow" hidden>
    <div class="set-card">
+    <label for="weatherMode">Погода<select id="weatherMode">
+     <option value="auto">Динамическая</option>
+     <option value="clear">Ясно · мороз</option>
+     <option value="light">Лёгкий снег</option>
+     <option value="fog">Морозный туман</option>
+     <option value="snow">Снегопад</option>
+     <option value="blizzard">Метель</option>
+    </select></label>
     <label class="tune" for="snowFreq">Частота осадков<output id="snowFreqVal" for="snowFreq"></output><input id="snowFreq" type="range" min="0" max="100" step="5"></label>
     <label class="tune" for="snowAmt">Густота снега<output id="snowVal" for="snowAmt"></output><input id="snowAmt" type="range" min="0" max="200" step="5"></label>
     <label class="tune" for="flakeSize">Размер хлопьев<output id="flakeSizeVal" for="flakeSize"></output><input id="flakeSize" type="range" min="45" max="250" step="5"></label>

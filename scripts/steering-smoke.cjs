@@ -12,7 +12,22 @@ const assert = require('node:assert/strict');
     await page.goto('http://127.0.0.1:8722/December-95/');
     await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady,null,{timeout:45000});
     await tap('#pause');
-    if(await page.locator('body.one-finger').count()){await tap('#graphics');await tap('#oneFinger');await tap('#back')}
+    await tap('#graphics');
+    if(await page.locator('body.one-finger').count())await tap('#oneFinger');
+    await tap('#settingsTabs [data-tab="snow"]');
+    await page.selectOption('#weatherMode','blizzard');
+    assert.ok(await page.evaluate(()=>window.__D95_DEBUG__.uniforms.storm.value>.5));
+    assert.ok(await page.locator('#snowFreq').isHidden());
+    assert.ok(await page.locator('#snowAmt').isVisible());
+    await page.selectOption('#weatherMode','fog');
+    assert.ok(await page.evaluate(()=>{
+      const u=window.__D95_DEBUG__.uniforms;
+      return u.storm.value===0 && u.flurry.value>.8;
+    }));
+    assert.ok(await page.locator('#snowAmt').isHidden());
+    await page.selectOption('#weatherMode','auto');
+    assert.ok(await page.locator('#snowFreq').isVisible());
+    await tap('#back');
     await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
     await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers.every(
       driver=>driver.models.every(model=>model.glbState?.mounted)
@@ -74,6 +89,8 @@ const assert = require('node:assert/strict');
     const jam=await page.evaluate(()=>{
       const d=window.__D95_DEBUG__,r=d.getHighway(),c=d.car,s=38;
       const side=-r.path.district(0).stopSide;
+      // Isolate the recovery timer from passing traffic hitting the rear of the car.
+      for(const driver of r.drivers)driver.s=s-driver.dir*100;
       c.reset(r.path.center(s)+side*(r.path.roadHalf(s)-.2),r.originS-s,side*Math.PI/2);
       c.wear=.30;
       const input={gas:1,brake:0,turn:0,hand:false};

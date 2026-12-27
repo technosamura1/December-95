@@ -718,3 +718,57 @@ test('touch recovery waits for a failed pull-away, survives release and clears o
   hold(1,0);
   assert.equal(car.shoulderStall,0);
 });
+
+function winterTestScene(options){
+  const uniforms={snowFall:{value:0},storm:{value:0},driftWind:{value:{x:0,y:0}},
+    flurry:{value:0},winter:{value:{set(x,y,z,w){Object.assign(this,{x,y,z,w})}}}};
+  return {advance:createWinterFronts(options,uniforms,()=>.96),uniforms};
+}
+
+test('a fixed blizzard persists through dry intervals but visibility varies with gusts',()=>{
+  const options={weatherMode:'blizzard',snowFreq:0,snowAmt:100};
+  const {advance,uniforms}=winterTestScene(options);
+  let min=1,max=0;
+  for(let j=0;j<1250;j++){
+    assert.ok(advance(.1,.5,.1*j)>1);
+    const storm=advance.state.storm;
+    assert.equal(uniforms.storm.value,storm);
+    assert.ok(storm>.5 && storm<=1);
+    min=Math.min(min,storm);
+    max=Math.max(max,storm);
+  }
+  assert.ok(max-min>.25);
+  options.snowAmt=0;
+  assert.equal(advance(0,.5,125),0);
+  assert.equal(uniforms.storm.value,0);
+  assert.equal(uniforms.winter.value.y,0);
+  options.snowAmt=100;
+  advance(.1,.5,125);
+  advance.reset();
+  assert.equal(uniforms.storm.value,0);
+});
+
+test('weather overrides keep fog separate from snow and preserve the auto schedule',()=>{
+  const options={weatherMode:'auto',snowFreq:45};
+  const {advance,uniforms}=winterTestScene(options);
+  const control=winterTestScene({...options});
+  for(let i=0;i<180;i++){
+    advance(.1,.5,i*.1);
+    control.advance(.1,.5,i*.1);
+  }
+  for(const mode of ['blizzard','snow','light','fog','clear']){
+    options.weatherMode=mode;
+    const amount=advance(.1,.5,20);
+    assert.equal(amount>0,['blizzard','snow','light'].includes(mode));
+    assert.equal(uniforms.storm.value>0,mode==='blizzard');
+    if(mode==='fog')assert.ok(uniforms.flurry.value>.9);
+    if(mode==='clear')assert.ok(uniforms.flurry.value<.1);
+    for(let i=0;i<210;i++)advance(.1,.5,20+i*.1);
+  }
+  options.weatherMode='auto';
+  for(let j=0;j<580;j++){
+    assert.equal(advance(.1,.5,126+j*.1),control.advance(.1,.5,126+j*.1));
+    assert.equal(advance.state.label,control.advance.state.label);
+    assert.equal(uniforms.flurry.value,control.uniforms.flurry.value);
+  }
+});
