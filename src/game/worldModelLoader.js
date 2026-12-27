@@ -1,5 +1,5 @@
-import { parseGlb } from './glbParser.js?v=32030b088e35';
-import { WORLD_MODEL_CATALOG, WORLD_MODEL_BY_ID, CITY_VISUAL_PROFILES, getCityProfile, selectCityBuilding, ensureRoadClearance, classifyWorldGlbMaterial, winterizeBaseColor } from './worldModelCatalog.js?v=32030b088e35';
+import { parseGlb } from './glbParser.js?v=392b6f167a11';
+import { WORLD_MODEL_CATALOG, WORLD_MODEL_BY_ID, CITY_VISUAL_PROFILES, getCityProfile, selectCityBuilding, ensureRoadClearance, classifyWorldGlbMaterial, winterizeBaseColor } from './worldModelCatalog.js?v=392b6f167a11';
 function computeFlatNormals(positions, indices) {
     const normals = new Float32Array(positions.length);
     const triCount = indices ? Math.floor(indices.length / 3) : Math.floor(positions.length / 9);

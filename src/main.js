@@ -1,20 +1,20 @@
-import { createRoad } from './game/road.js?v=32030b088e35';
-import { buildRoadMesh } from './game/roadMesh.js?v=32030b088e35';
-import { createWinterFronts } from './game/winter.js?v=32030b088e35';
-import { createRingUpdates } from './game/ringUpdates.js?v=32030b088e35';
-import { Career, rub, FUEL_PRICE } from './game/career.js?v=32030b088e35';
-import { NightRace } from './game/nightRace.js?v=32030b088e35';
-import { installW140 } from './game/w140.js?v=32030b088e35';
-import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=32030b088e35';
-import { installTuningCatalog } from './game/tuningCatalog.js?v=32030b088e35';
-import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=32030b088e35';
-import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=32030b088e35';
-import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=32030b088e35';
-import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=32030b088e35';
-import { installWorldModelLoader } from './game/worldModelLoader.js?v=32030b088e35';
-import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=32030b088e35';
-import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=32030b088e35';
-import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=32030b088e35';
+import { createRoad } from './game/road.js?v=392b6f167a11';
+import { buildRoadMesh } from './game/roadMesh.js?v=392b6f167a11';
+import { createWinterFronts } from './game/winter.js?v=392b6f167a11';
+import { createRingUpdates } from './game/ringUpdates.js?v=392b6f167a11';
+import { Career, rub, FUEL_PRICE } from './game/career.js?v=392b6f167a11';
+import { NightRace } from './game/nightRace.js?v=392b6f167a11';
+import { installW140 } from './game/w140.js?v=392b6f167a11';
+import { installHandlingUpgrade } from './game/handlingUpgrade.js?v=392b6f167a11';
+import { installTuningCatalog } from './game/tuningCatalog.js?v=392b6f167a11';
+import { installE34AssetLoader } from './game/e34TextureEnhancer.js?v=392b6f167a11';
+import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.js?v=392b6f167a11';
+import { installE34LiveFeatures } from './game/e34LiveFeatures.js?v=392b6f167a11';
+import { installWorldStockAssetLoader } from './game/worldStockAssets.js?v=392b6f167a11';
+import { installWorldModelLoader } from './game/worldModelLoader.js?v=392b6f167a11';
+import { installVisualAtmosphere } from './game/visualAtmosphere.js?v=392b6f167a11';
+import { deformGlbBuffer, deformCarVertex, glbLocalToCarSpace, carSpaceToGlbLocal, resolvePropImpact, stepDestructibleProp, createTrafficDamageState, applyTrafficImpact, stepTrafficKnockback, deformTrafficGlbBuffer, VAZ2107_GLB_TRANSFORM, VAZ2109_GLB_TRANSFORM, IDENTITY_TRAFFIC_TRANSFORM } from './game/destructibility.js?v=392b6f167a11';
+import { ALLOWED_STYLE_IDS, ALLOWED_UI_FONT_IDS, UI_FONTS, DEFAULT_PIXEL_SETTINGS, normalizeStyleMode, normalizeUiFont, normalizePixelDensity, normalizePixelDepth, normalizePixelSettings, normalizeCameraMode, computeRenderTargetSize, computePixelShaderParams } from './game/visualStyles.js?v=392b6f167a11';
 let store;
 try {
     store = window.localStorage;
@@ -72,7 +72,7 @@ window.__D95_DESTRUCT__ = {
     IDENTITY_TRAFFIC_TRANSFORM
 };
 const script = document.createElement('script');
-script.src = './december95-engine.js?v=32030b088e35';
+script.src = './december95-engine.js?v=392b6f167a11';
 script.async = false;
 const savedCar = career.garageValue('activeVehicle');
 let savedMercedes = savedCar?.id === 1;

@@ -347,6 +347,8 @@ export function makeVolumetricConeMaterial(THREE, sharedUniforms, opts) {
             clock: sharedUniforms.clock,
             car: sharedUniforms.car,
             flurry: sharedUniforms.flurry,
+            storm: sharedUniforms.storm,
+            night: sharedUniforms.night,
             uConeColor: {
                 value: col
             },
@@ -377,7 +379,8 @@ export function makeVolumetricConeMaterial(THREE, sharedUniforms, opts) {
       }
     `,
         fragmentShader: `
-      uniform float clock, flurry, uBaseOpacity, uMaxDist, uShimmer;
+      uniform float clock, flurry, storm, uBaseOpacity, uMaxDist, uShimmer;
+      uniform vec4 night;
       uniform vec4 car;
       uniform vec3 uConeColor;
       varying vec2 vUv;
@@ -387,10 +390,12 @@ export function makeVolumetricConeMaterial(THREE, sharedUniforms, opts) {
         vec3 V = normalize(cameraPosition - vPosW);
         float edge = pow(abs(dot(normalize(vNormalW), V)), 1.65);
         // vUv.y = 1 at apex (bulb), 0 at wide base
-        float along = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+        float along = smoothstep(0.0, 0.38, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
         float coreBoost = 0.65 + 0.85 * pow(vUv.y, 2.2);
         float dist = length(vPosW.xz - car.xy);
-        float distFade = 1.0 - smoothstep(uMaxDist * 0.45, uMaxDist, dist);
+        float depth = storm * (1.0 - night.x);
+        float reach = mix(uMaxDist, min(18.0, uMaxDist), depth);
+        float distFade = 1.0 - smoothstep(reach * 0.36, reach, dist);
         float snowMote = 1.0 + uShimmer * sin(vPosW.y * 2.4 + clock * 2.6 + vPosW.x * 0.9) * (0.4 + flurry);
         float alpha = uBaseOpacity * edge * along * coreBoost * distFade * snowMote * (0.85 + 0.42 * clamp(flurry, 0.0, 1.2));
         if (alpha < 0.004) discard;
