@@ -52,6 +52,27 @@ const assert=require('node:assert/strict');
   await tap('#pause');await tap('#wallet');await swap();
   assert.equal((await ledger()).mode,'career');
   assert.equal(await paint(),1);assert.equal(await money(),1999545999);
+  // A second car must not hide a pending purchase or make it impossible to cancel.
+  await tap('#pause');await tap('#toShop');
+  await tap('[data-tab="paint"]');await tap('#swatches button:nth-child(4)');
+  await tap('[data-vehicle="1"]');
+  assert.match(await page.textContent('#leave'),/BMW/);
+  await snap('draft');
+  await tap('#undoTune');await tap('[data-vehicle="0"]');
+  assert.equal(await paint(),1);
+  await tap('#leave');assert.equal(await money(),1999545999);
+  // A newer save in the shared browser profile wins, including against a pagehide flush.
+  await page.evaluate(()=>{
+    const state=JSON.parse(localStorage['d95-career28']);
+    state.cash+=200000;
+    localStorage.setItem('d95-career28',JSON.stringify(state));
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await page.waitForSelector('#careerConflict[open]');
+  await snap('conflict');
+  await Promise.all([page.waitForEvent('load'),tap('#loadLatest')]);
+  await ready();
+  assert.equal(await money(),1999745999);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

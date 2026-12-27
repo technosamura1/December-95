@@ -103,3 +103,72 @@ test('free mode separates builds and never changes the career wallet or reputati
   assert.equal(after.key('tune'),'tune');
   assert.ok(after.price({vehicle:1,engine:5})>0);
 });
+
+test('old tab cannot restore an older wallet or replace purchased builds on pagehide',()=>{
+  const {c,store}=session();
+  const newer=new Career(store);
+  newer.grant();
+  let notices=0;
+  c.onConflict=()=>notices++;
+  assert.equal(c.save(),false);
+  assert.equal(c.checkout([{vehicle:0,engine:4}]),false);
+  assert.equal(c.start('Рудный',0,50_000),false);
+  assert.equal(c.switchMode(),false);
+  assert.equal(notices,1);
+  assert.equal(new Career(store).data.cash,TEST_CASH+1_000_000_000);
+});
+
+test('both builds, the active car, number and prices survive a single transaction',()=>{
+  const {c,store}=session();
+  const a={vehicle:0,engine:3},b={vehicle:1,engine:4};
+  const due=c.price(a)+c.price(b);
+  assert.ok(c.checkout([a,b],1));
+  assert.ok(c.setPlate({...b,plateNum:'В 555 ОР'}));
+  const copy=new Career(store);
+  assert.equal(copy.data.cash,TEST_CASH-due);
+  assert.deepEqual(copy.garageValue('activeVehicle'),{id:1});
+  assert.deepEqual(copy.garageValue('tune'),a);
+  assert.deepEqual(copy.garageValue('tuneW140'),{...b,plateNum:'В 555 ОР'});
+  assert.equal(copy.price(a)+copy.price(b),0);
+  assert.ok(copy.switchMode());
+  assert.equal(copy.garageValue('tune'),undefined);
+});
+
+test('quota failure rolls back cash, tickets, ownership and builds',()=>{
+  const {c,store}=session();
+  const next={vehicle:0,engine:4};
+  const before=c.price(next);
+  store.setItem=()=>{throw new Error('quota')};
+  assert.equal(c.checkout([next]),false);
+  assert.equal(c.saved,false);
+  assert.equal(c.price(next),before);
+  assert.equal(c.garageValue('tune'),undefined);
+  assert.equal(c.spend(120000),false);
+  assert.equal(c.grant(),false);
+  assert.equal(c.start('Рудный',0,50000),false);
+  assert.equal(c.data.ticket,null);
+  assert.equal(c.data.cash,TEST_CASH);
+});
+
+test('unreadable saves are preserved and unchanged state avoids redundant writes',()=>{
+  let writes=0,raw:string|null='{invalid';
+  const store={getItem:()=>raw,setItem:(_k:string,v:string)=>{writes++;raw=v}};
+  const damaged=new Career(store);
+  assert.equal(damaged.saved,false);
+  damaged.save();
+  assert.equal(raw,'{invalid');
+  raw=null;
+  const fresh=new Career(store);
+  fresh.save();fresh.save();
+  assert.equal(writes,1);
+});
+
+test('interrupted zero-stake race recorded once without a phantom charge',()=>{
+  const {c,store}=session();
+  c.start('Невск',0,0);
+  const resumed=new Career(store);
+  assert.equal(resumed.city('Невск').losses,1);
+  assert.equal(resumed.data.cash,TEST_CASH);
+  assert.match(resumed.data.last,/Без ставки/);
+  assert.equal(new Career(store).city('Невск').losses,1);
+});

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseGlb } from './glbParser';
-import { classifyTrafficMaterial, collectReferencedImageIndices, gradeStockPixel } from './worldStockAssets';
+import { parseGlb } from './glbParser.ts';
+import { classifyTrafficMaterial, collectReferencedImageIndices, gradeStockPixel } from './worldStockAssets.ts';
 
 test('all 3 real 1990s Soviet traffic GLBs parse cleanly with WebP/PNG textures', () => {
   const v2107 = parseGlb(fs.readFileSync('public/models/traffic/vaz2107.glb'));

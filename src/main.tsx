@@ -87,8 +87,13 @@ const script = document.createElement('script');
 script.src = '/december95-engine.js';
 script.async = false;
 // BMW starts immediately. Wait for the W140 only on a saved Mercedes start.
-let savedMercedes=false;
-try{savedMercedes=JSON.parse(localStorage.getItem('d95-'+career.key('activeVehicle'))||'{}')?.id===1}catch{}
+const savedCar=career.garageValue('activeVehicle');
+let savedMercedes=savedCar?.id===1;
+if(!savedCar)try{savedMercedes=JSON.parse(store?.getItem('d95-'+career.key('activeVehicle'))||'{}')?.id===1}catch{}
+script.onerror=()=>{
+  const error=document.getElementById('loadErr');
+  if(error)error.textContent='Не удалось загрузить игру. Проверь соединение и обнови страницу.';
+};
 const chooseMercedes=document.querySelector<HTMLButtonElement>('[data-vehicle="1"]');
 if(chooseMercedes)chooseMercedes.disabled=true;
 readyMercedes.then(()=>{

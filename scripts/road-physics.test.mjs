@@ -530,3 +530,20 @@ test('rival clears the oncoming lane after signalling and can pass the player ag
   for(let i=0;i<150;i++)tick();
   assert.equal(q.lane,-1);
 });
+
+test('tow and map use the nearest actual pump, reserve routing keeps looking forward',()=>{
+  for(const side of [-1,1]){
+    const path=northernRoad(281);
+    for(let i=0;i<145;i++)if(path.district(i).fork)path.commitFork(i,side);
+    const stops=[];
+    for(let i=0;i<145;i++)if(path.district(i).kind==='stop')stops.push(i);
+    for(let x=-30;x<15000;x+=17){
+      for(const offset of [34,79]){
+        const dist=i=>Math.abs(i*120+offset-x);
+        assert.equal(dist(path.closestStop(x,offset)),Math.min(...stops.map(dist)));
+      }
+      const idx=Math.floor(x/120);
+      assert.ok(path.ensureGasStationAhead(idx)>idx);
+    }
+  }
+});

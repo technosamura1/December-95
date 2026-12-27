@@ -25,6 +25,8 @@ type Local={rep:number;wins:number;losses:number};
 type Save={
   cash:number; towns:Record<string,Local>; owned:string[]; ticket:Ticket|null;
   last:string; fuel:number[]; mode:'free'|'career';
+  garage:{active?:number; cars:Record<number,Tune>};
+  fraction:number;
 };
 type Store=Pick<Storage,'getItem'|'setItem'>;
 const KEY='d95-career28';
@@ -34,11 +36,20 @@ export class Career {
   storage?:Store;
   saved=true;
   private parts:Set<string>;
-  private fraction=0;
+  // Compare the full value read from storage, including legacy saves without a revision.
+  private snapshot:string|null=null;
+  private unreadable=false;
+  conflict=false;
+  onConflict?:()=>void;
   constructor(storage?:Store){
     this.storage=storage;
     let raw:Partial<Save>={};
-    try{raw=JSON.parse(storage?.getItem(KEY)||'{}')||{}}catch{this.saved=false}
+    try{
+      this.snapshot=storage?.getItem(KEY)??null;
+      const parsed=JSON.parse(this.snapshot??'{}');
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('invalid career');
+      raw=parsed;
+    }catch{this.unreadable=true;this.saved=false}
     const towns:Record<string,Local>={};
     for(const [name,v] of Object.entries(raw.towns||{})){
       if(/^[А-ЯЁ][а-яё]{1,30}$/.test(name))towns[name]={rep:int(v?.rep),wins:int(v?.wins),losses:int(v?.losses)};
@@ -47,19 +58,56 @@ export class Career {
     this.parts=new Set(owned);
     this.data={
       cash:int(raw.cash,TEST_CASH),towns,owned,ticket:null,
+      fraction:typeof raw.fraction==='number' && raw.fraction>=0 && raw.fraction<1?raw.fraction:0,
+      garage:{active:raw.garage?.active===1?1:raw.garage?.active===0?0:undefined,cars:{}},
       last:typeof raw.last==='string'?raw.last:'',mode:raw.mode==='free'?'free':'career',
       fuel:[0,1].map(i=>{const f=raw.fuel?.[i];return typeof f==='number'&&Number.isFinite(f)?Math.min(60,Math.max(0,f)):60})
     };
-    // A stake is debited on acceptance. Closing the game forgoes it only once.
-    if(raw.ticket)this.data.last='Заезд прерван · ставка потеряна';
-    this.save();
+    for(const id of [0,1]){
+      const car=raw.garage?.cars?.[id];
+      if(car?.vehicle===id)this.data.garage.cars[id]=car;
+    }
+    // A closed race has already paid its stake. Settle once without debiting it again.
+    const ticket=raw.ticket;
+    if(ticket&&!this.free&&typeof ticket.city==='string'&&/^[А-ЯЁ][а-яё]{1,30}$/.test(ticket.city)
+      && Number.isInteger(ticket.tier)&&DRIVERS[ticket.tier]&&STAKES.some(x=>x===ticket.stake)){
+      this.data.ticket=ticket;
+      this.finish('cancel');
+    }else if(!this.snapshot||this.unreadable)this.save();
   }
   save(){
+    if(!this.storage||this.unreadable||this.conflict)return this.saved=false;
     try{
-      if(!this.storage)throw Error('storage unavailable');
-      this.storage.setItem(KEY,JSON.stringify(this.data));this.saved=true;
+      if(this.storage.getItem(KEY)!==this.snapshot){
+        this.conflict=true;
+        this.saved=false;
+        this.onConflict?.();
+        return false;
+      }
+      const next=JSON.stringify(this.data);
+      if(next!==this.snapshot)this.storage.setItem(KEY,next);
+      this.snapshot=next;
+      this.saved=true;
     }catch{this.saved=false}
     return this.saved;
+  }
+  // An unavailable browser store permits temporary play. Never claim a failed write was paid.
+  private commit(){
+    return this.save()||(!this.conflict&&(!this.storage||this.unreadable));
+  }
+  garageValue(key:string){
+    if(this.free)return undefined;
+    const g=this.data.garage;
+    if(key==='activeVehicle' && g.active!==undefined)return {id:g.active};
+    if(key==='tune'||key==='tuneW140')return g.cars[key==='tune'?0:1];
+  }
+  setPlate(tune:Tune){
+    if(this.free)return true;
+    const cars=this.data.garage.cars,id=Number(tune.vehicle),prior=cars[id];
+    cars[id]={...tune};
+    if(this.commit())return true;
+    if(prior)cars[id]=prior;else delete cars[id];
+    return false;
   }
   get free(){return this.data.mode==='free'}
   get rep(){return Object.values(this.data.towns).reduce((a,c)=>a+c.rep,0)}
@@ -80,10 +128,13 @@ export class Career {
     return false;
   }
   grant(){
-    if(this.free)return;
+    if(this.free||this.data.cash>Number.MAX_SAFE_INTEGER-1_000_000_000)return false;
+    const last=this.data.last;
     this.data.cash+=1_000_000_000;
     this.data.last='Тестовое пополнение · +1 000 000 000 р.';
-    this.save();
+    if(this.commit())return true;
+    this.data.cash-=1_000_000_000;this.data.last=last;
+    return false;
   }
   rival(city:string,roll:number){
     const local=this.city(city);
@@ -95,7 +146,9 @@ export class Career {
     if(this.free)return true;
     if(this.data.ticket||!DRIVERS[tier]||!STAKES.some(v=>v===stake)||stake>this.data.cash)return false;
     this.data.ticket={city,tier,stake};this.data.cash-=stake;
-    this.save();return true;
+    if(this.commit())return true;
+    this.data.ticket=null;this.data.cash+=stake;
+    return false;
   }
   finish(outcome:Outcome){
     const ticket=this.data.ticket;
@@ -124,7 +177,9 @@ export class Career {
     if(this.free)return true;
     if(!Number.isSafeInteger(amount)||amount<0||this.data.cash<amount)return false;
     this.data.cash-=amount;
-    this.save();return true;
+    if(this.commit())return true;
+    this.data.cash+=amount;
+    return false;
   }
   repairPrice(wear:number,needsRepair:boolean){
     return this.free||!needsRepair?0:20_000+Math.ceil(Math.min(1,Math.max(0,wear))*160)*5000;
@@ -133,10 +188,10 @@ export class Career {
   pump(litres:number){
     if(this.free)return litres;
     if(!(litres>0)||!this.data.cash)return 0;
-    const supplied=Math.min(litres,(this.data.cash-this.fraction)/FUEL_PRICE);
-    const cost=supplied*FUEL_PRICE+this.fraction;
+    const supplied=Math.min(litres,(this.data.cash-this.data.fraction)/FUEL_PRICE);
+    const cost=supplied*FUEL_PRICE+this.data.fraction;
     const bill=Math.floor(cost+1e-7);
-    this.data.cash-=bill;this.fraction=Math.max(0,cost-bill);
+    this.data.cash-=bill;this.data.fraction=Math.max(0,cost-bill);
     return supplied;
   }
   private ids(t:Tune){
@@ -160,12 +215,22 @@ export class Career {
     }
     return total;
   }
-  checkout(cars:Tune[]){
-    const total=cars.reduce((sum,t)=>sum+this.price(t),0);
+  checkout(cars:Tune[],active=Number(cars[0]?.vehicle)){
     if(this.free)return true;
+    if(!cars.some(t=>t.vehicle===active)||cars.some(t=>t.vehicle!==0&&t.vehicle!==1))return false;
+    const total=cars.reduce((sum,t)=>sum+this.price(t),0);
     if(total>this.data.cash)return false;
-    this.data.cash-=total;
-    cars.forEach(t=>this.register(t));
-    this.save();return true;
+    // Cash, component ownership and both selected builds must commit together.
+    const previous=this.data;
+    const garage={active,cars:{...previous.garage.cars}};
+    this.data={...previous,cash:previous.cash-total,garage};
+    for(const tune of cars){
+      this.register(tune);
+      garage.cars[Number(tune.vehicle)]={...tune};
+    }
+    if(this.commit())return true;
+    this.data=previous;
+    this.parts=new Set(previous.owned);
+    return false;
   }
 }
