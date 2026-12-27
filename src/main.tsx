@@ -11,6 +11,7 @@ import { installE34AssetLoader } from './game/e34TextureEnhancer.ts';
 import { installE34BodyKitBuilder } from './game/e34BodyKitBuilder.ts';
 import { installE34LiveFeatures } from './game/e34LiveFeatures.ts';
 import { installWorldStockAssetLoader } from './game/worldStockAssets.ts';
+import { installWorldModelLoader } from './game/worldModelLoader.ts';
 import { installVisualAtmosphere } from './game/visualAtmosphere.ts';
 import {
   deformGlbBuffer,
@@ -57,6 +58,7 @@ installE34AssetLoader();
 const readyMercedes=installW140(installE34BodyKitBuilder());
 installE34LiveFeatures();
 installWorldStockAssetLoader();
+installWorldModelLoader();
 installVisualAtmosphere();
 (window as unknown as Record<string, unknown>).__D95_STYLES__ = {
   ALLOWED_STYLE_IDS,
