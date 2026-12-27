@@ -1,0 +1,52 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+  try{
+    const page=await browser.newPage({viewport:{width:395,height:748},isMobile:true,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',e=>{console.log('Collision error',e.stack);errors.push(e.message)});
+    page.on('console',m=>{if(m.type()==='error'){console.log('Game error',m.text().slice(0,300));errors.push(m.text())}});
+    page.setDefaultTimeout(28000);
+    const tap=sel=>page.locator(sel).tap();
+    await page.goto('http://127.0.0.1:8722/December-95/');
+    await page.waitForFunction(()=>window.__D95_E34_STATUS__?.glbActive&&window.__D95_DESTRUCT_STATS__?.stockTexturesReady,null,{timeout:45000});
+    await tap('#pause');
+    if(await page.locator('body.one-finger').count()){await tap('#graphics');await tap('#oneFinger');await tap('#back')}
+    await page.evaluate(()=>{const d=window.__D95_DEBUG__;if(!d.getHighway())d.switchRoad();d.setPaused(false)});
+    await page.waitForFunction(()=>window.__D95_DEBUG__.getHighway().drivers.every(
+      driver=>driver.models.every(model=>model.glbState?.mounted)
+    ),null,{timeout:45000});
+    const client=await page.context().newCDPSession(page);
+    const point=async(code,id)=>{
+      const r=await page.locator('#touch [data-code='+code+']').boundingBox();
+      return {x:r.x+r.width/2,y:r.y+r.height/2,id};
+    };
+    for(const side of [1,-1]){
+      const gas=await point('KeyW',1),turn=await point(side===1?'KeyD':'KeyA',2);
+      await page.evaluate(()=>{
+        const d=window.__D95_DEBUG__,road=d.getHighway(),c=d.car;
+        c.reset(road.path.center(32),road.originS-32,0);
+        c.vz=-110/3.6;
+        c.ignitionOff=false;
+        c.gas=1;
+      });
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gas,turn]});
+      await page.waitForFunction(sign=>window.__D95_DEBUG__.car.rig.turn*sign>.27,side);
+      await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await page.waitForFunction(()=>{
+        const c=window.__D95_DEBUG__.car;
+        return !c.rig.turn && !c.rig.alignTime && Math.abs(c.yaw)<.06;
+      });
+      const state=await page.evaluate(()=>{
+        const c=window.__D95_DEBUG__.car;
+        return {x:c.x,yaw:c.yaw,angle:c.angle,side:c.side,disabled:c.disabled};
+      });
+      console.log('Touch turn',side,state);
+      assert.ok(state.x*side>0 && !state.disabled && Math.abs(state.side)<.5);
+    }
+    await client.detach();
+    await page.screenshot({path:'screenshots/steering.jpg'});
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -108,8 +108,8 @@ export function computeSteeringAssist(inp: SteerAssistInput): SteerAssistOutput 
   );
 
   // Snappier return-to-center and counter-steer transitions than initial turn-in
-  const reversingSteer = targetSteer * currentSteer <= 0;
-  const baseRate = reversingSteer ? 4.4 : 2.35 + driftSignal * 1.65;
+  const reversingSteer = targetSteer * currentSteer <= 0 || Math.abs(targetSteer) < Math.abs(currentSteer);
+  const baseRate = reversingSteer ? 6.6 : 2.15 + driftSignal * 1.65;
   const rate = (baseRate * ARCADE_RESPONSE * steering) / (1 + speed * 0.042);
   const nextSteer = moveToward(currentSteer, targetSteer, dt * rate);
 
@@ -190,6 +190,7 @@ export function computeYawStabilization(inp: YawStabilizeInput): number {
 
 export interface D95UpgradeAPI {
   createWheelRig: typeof createWheelRig; stepWheels: typeof stepWheels; axleForce: typeof axleForce;
+  assistCorner: typeof assistCorner;
   computeSteeringAssist: typeof computeSteeringAssist;
   computeAbsBraking: typeof computeAbsBraking;
   computeYawStabilization: typeof computeYawStabilization;
@@ -197,7 +198,7 @@ export interface D95UpgradeAPI {
 
 export function installHandlingUpgrade(): D95UpgradeAPI {
   const api: D95UpgradeAPI = {
-    createWheelRig, stepWheels, axleForce,
+    createWheelRig, stepWheels, axleForce, assistCorner,
     computeSteeringAssist,
     computeAbsBraking,
     computeYawStabilization,
@@ -212,7 +213,7 @@ export function createWheelRig() {
     x: 0, z: 0, distance: 0, kind: '', rut: 0, mu: 0, load: 1,
     travel: 0, velocity: 0, capacity: 0,
   }));
-  return { wheels, front: 0, rear: 0, yaw: 0, drag: 0, heave: 0, pitch: 0, roll: 0 };
+  return { wheels, turn: 0, driftTime: 0, alignTime: 0, front: 0, rear: 0, yaw: 0, drag: 0, heave: 0, pitch: 0, roll: 0 };
 }
 type Rig = ReturnType<typeof createWheelRig>;
 type Wheel = Rig['wheels'][number];
@@ -277,4 +278,76 @@ export function axleForce(rig: Rig, axle: number,
   rig.yaw += longitudinal * (2 * left - 1) * .54;
   return force(slip, max * left, longitudinal * left, stiffness * .5)
     + force(slip, max * (1-left), longitudinal * (1-left), stiffness * .5);
+}
+
+// Blend tyre physics with a bounded turn rate. The tyres still set
+// speed through gearing, braking, surface drag and contact damage.
+type ArcadeCar = {
+  rig: Rig;
+  vx: number; vz: number; angle: number; yaw: number;
+  hand: number; disabled: boolean; ignitionOff: boolean; hit: number;
+  roadSlope: number; roadAssist: boolean; curveAhead: number;
+  damage: { wheels: number[]; flat: boolean[]; lost: boolean[] };
+  performance: { steering: number; drift: number; gripBonus: number; snowTraction: number };
+};
+
+// Called at the fixed physics rate, before the collision solver. Positive angles
+// point right, with world -Z forward. No snapping to a lane or a particular fork.
+export function assistCorner(car: ArcadeCar, turn: number, heavy: boolean, dt: number) {
+  const {rig, performance: tune} = car;
+  const sin = Math.sin(car.angle), cos = Math.cos(car.angle);
+  const forward = sin*car.vx - cos*car.vz;
+  if (forward <= 3 || car.disabled || car.ignitionOff || car.hit > 1 || car.damage.lost.includes(true)) {
+    rig.turn = rig.alignTime = rig.driftTime = 0;
+    return;
+  }
+  const side = cos*car.vx + sin*car.vz;
+  const slip = Math.atan2(side, forward);
+  const drift = tune.drift;
+  const roadGrip = Math.min(rig.front,rig.rear);
+  const loose = clamp((.65-roadGrip)/.38);
+  const grip = clamp(roadGrip * (1+tune.gripBonus)*(1+tune.snowTraction*loose),0,1.12);
+  const w = car.damage.wheels;
+  const condition = (car.damage.flat.includes(true) ? .48 : 1) *
+    (1-.65*Math.max(w[0],w[1],w[2],w[3]));
+  // Allow a deliberate handbrake slide to develop before catching it.
+  if (car.hand>.25) rig.driftTime=.18+drift*.85;
+  else rig.driftTime=Math.max(0,rig.driftTime-dt);
+  const assist = clamp(1-rig.driftTime*6) * clamp((forward-3)/6) * clamp(1-car.hand*2) * condition *
+    (1-.82*drift) * clamp((1.28-Math.abs(slip))/.65);
+  // A tap makes a small correction. Holding a button progressively gives
+  // full lock. Release and direction changes take less time than turn-in.
+  const demand = turn * (.76+.24*Math.abs(turn));
+  const releasing = demand*rig.turn < 0 || Math.abs(demand)<Math.abs(rig.turn);
+  // A tighter bend grants more lock only while steering into it.
+  const heading = car.roadAssist ? Math.atan(car.curveAhead) - car.angle : 0;
+  const bend = clamp((Math.sin(heading)*turn-.06)*3.4) * clamp(Math.cos(heading)*2);
+  const rate = (releasing ? 12 : 6.2-2.7*clamp((forward-10)/28)) * (1+bend);
+  rig.turn = moveToward(rig.turn,demand,dt*rate*tune.steering);
+  if (Math.abs(turn)>.04) rig.alignTime=1.18;
+  else rig.alignTime=Math.max(0,rig.alignTime-dt);
+  if (!assist) return;
+
+  const lock = Math.min(1.12, (7.5+20*grip)/forward);
+  const maxYaw = Math.min(2.15, lock*(1+2.25*bend)) * (heavy ? .91 : 1);
+  let target = rig.turn*maxYaw;
+  // Only settle a recent correction on a through road. Never choose a direction,
+  // lock to the centre, or steer through a junction for the player.
+  if (car.roadAssist && rig.alignTime>0 && Math.abs(turn)<.04) {
+    const delta = Math.atan(car.roadSlope)-car.angle;
+    const error = Math.atan2(Math.sin(delta),Math.cos(delta));
+    const fade = clamp((.52-Math.abs(error))/.23) * clamp(rig.alignTime*3);
+    target += clamp(error*5.5,-.54,.54) * fade * (1-Math.abs(rig.turn));
+  }
+  const recovery = clamp(slip*2.4,-.72,.72);
+  const response = (heavy ? 8.5 : 10.5) * (.68+.42*grip) * (1+.9*bend);
+  car.yaw += (target+recovery-car.yaw) * (1-Math.exp(-response*dt*assist));
+
+  // Turn the velocity vector without adding kinetic energy. A smaller budget on
+  // ice leaves a longer slide. Handbrake and drift hardware allow free rotation.
+  const correction = clamp(-slip*(7.5+10*bend), -maxYaw*1.28, maxYaw*1.28)*assist*dt;
+  const c=Math.cos(correction), s=Math.sin(correction);
+  const x=car.vx, z=car.vz;
+  car.vx=x*c-z*s;
+  car.vz=z*c+x*s;
 }
