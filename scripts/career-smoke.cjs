@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}});
   page.setDefaultTimeout(25000);
   const snap=async label=>{await page.screenshot({path:'screenshots/'+label+'.jpg'});assert.deepEqual(errors,[])};
-  const tap=sel=>page.locator(sel).tap();
+  const tap=async sel=>{console.log('Tap',sel);await page.locator(sel).tap({timeout:8000})};
   const ledger=()=>page.evaluate(()=>JSON.parse(localStorage['d95-career28']));
   const money=async()=> (await ledger()).cash;
   const ready=async()=>page.waitForFunction(()=>window.__D95_DEBUG__?.getHighway()&&window.__D95_E34_STATUS__?.glbActive);

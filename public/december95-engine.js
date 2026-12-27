@@ -12715,7 +12715,7 @@ function syncNightRace(){
  const showBet=offer&&!career28.free;
  if(bet.hidden===showBet)bet.hidden=!showBet;
  if(showBet){
-  const txt=q.stake?'Ставка\n'+roubles(q.stake):'Без ставки';
+  const txt=q.stake?'Ставка\n'+roubles(q.stake):'Без ставки ›';
   if(bet.textContent!==txt)bet.textContent=txt;
  }
  const description=offer?q.rival.name+(career28.free?'':' · победа +'+roubles(q.rival.bonus+q.stake)):'';
