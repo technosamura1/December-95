@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Живой открытый мир · 2.6</title>
+<html lang="ru" data-ui-font="tiny5"><head><meta charset="utf-8"><title>DECEMBER '95 · Ночные гонщики · 2.7</title>
 <meta name="description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
-<meta property="og:title" content="DECEMBER '95 · Живой открытый мир · 2.6" />
+<meta property="og:title" content="DECEMBER '95 · Ночные гонщики · 2.7" />
 <meta property="og:description" content="Ночная зимняя трасса и окраина Мурино декабря 1995 года на BMW E34 и Mercedes-Benz S600." />
 <meta property="og:type" content="website" />
 
@@ -2774,6 +2774,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </section>
 </div>
 <style>
+#duel{position:fixed;z-index:15;top:max(var(--pad),env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none;max-width:92vw;min-width:158px;text-align:center;filter:drop-shadow(0 3px 0 #070915bc);font:15px/1.1 var(--px-font);text-shadow:1px 2px #050814;letter-spacing:0;color:#ffdea2;background:transparent;border:9px solid transparent;border-image:url('./assets/pixel-ui/panel-dark.png') 18 fill / 9px / 0 stretch;padding:1px 4px}
+#duel[hidden],#raceStart[hidden],body:is(.clean,.servicing,.photo-mode) #duel,body:has(#menu:not([hidden]),#regionPanel:not([hidden])) #duel{display:none!important}
+#raceCity{white-space:nowrap;display:block;padding:1px 6px}
+#raceRank:not(:empty){display:block;font:13px/1.1 var(--px-font);color:#e0e9fb;padding-top:3px}
+#raceStart{display:block;width:100%;margin:5px 0 0;pointer-events:auto;touch-action:none;min-height:44px;background:transparent;color:#261202;border:7px solid transparent;border-image:url('./assets/pixel-ui/btn-amber.png') 5 4 5 4 fill / 7px / 0 stretch;border-radius:0;font:700 16px/1 var(--px-font);text-shadow:0 1px #ffd599;padding:5px 11px;text-transform:uppercase;white-space:nowrap;letter-spacing:0}
+#raceStart:active{border-image-source:url('./assets/pixel-ui/btn-amber-pressed.png')}
+#raceStart kbd{font:12px var(--px-font);background:#331704;color:#ffdb78;padding:2px 4px;border:0}
+@media(pointer:coarse){#raceStart kbd{display:none}}
+@media(max-width:700px){#duel{top:calc(var(--pad) + 60px)}body:has(#duel:not([hidden])) #notice{top:max(27%,172px)}}
+@media(orientation:landscape) and (max-height:490px){
+ #duel{top:max(7px,env(safe-area-inset-top));font-size:14px}
+ body:has(#duel:not([hidden])) #notice{top:30%}
+ #raceStart{margin-top:2px}
+}
 #visitPlace,#regionPanel{font:15px/1.35 var(--px-font,monospace);letter-spacing:0}
 #visitPlace{position:fixed;top:max(18%,64px);left:50%;transform:translateX(-50%);z-index:16;max-width:90vw;min-height:44px;background:#192838;color:#ffdd9b;border:2px solid #ca9753;white-space:nowrap;pointer-events:auto;padding:10px 15px}
 body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) #visitPlace{display:none!important}
@@ -2799,6 +2813,11 @@ body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) 
  #regionPanel article{width:min(600px,96vw)}
 }
 </style>
+<div id="duel" hidden>
+ <span id="raceCity"></span>
+ <button id="raceStart" type="button" hidden>Начать гонку <kbd>Enter</kbd></button>
+ <span id="raceRank"></span>
+</div>
 <button id="visitPlace"  hidden></button>
 <section id="regionPanel" role="dialog" aria-modal="true" aria-labelledby="regionTitle" hidden>
 <article><header><h2 id="regionTitle">Карта области</h2><button id="regionBack" aria-label="Закрыть">×</button></header><div id="regionContents"></div></article>
@@ -2846,6 +2865,6 @@ body.clean #visitPlace,body.servicing #visitPlace,body:has(#menu:not([hidden])) 
 </aside></div>
 <div id="loader"><div style="text-align:center"><h1>DECEMBER '95</h1><div id="loadErr" style="margin-top:16px;font:400 14px/1.45 var(--px-font);color:#ffb04a;max-width:88vw;word-break:break-word;opacity:.92">PIXEL ART EDITION · загрузка...</div></div></div>
 <script>(function(){var el=document.getElementById("loadErr");function show(m){if(el){el.style.color="#ff6b4a";el.textContent="Ошибка: "+m;}}window.addEventListener("error",function(e){show((e.message||"Script error")+(e.lineno?" (стр. "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){show(e.reason&&e.reason.message||String(e.reason));});})();</script>
-<script type="module" src="./src/main.js?v=50b238b2a73b"></script>
+<script type="module" src="./src/main.js?v=400288a7cbbe"></script>
 </body>
 </html>
